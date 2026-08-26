@@ -246,13 +246,13 @@ export default function Topbar({
 					type="button"
 					onClick={toggleTheme}
 					aria-label="Toggle Theme"
-					className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+					className="group relative flex items-center justify-center h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-amber-400 hover:border-teal-500/50 dark:hover:border-teal-500/50 shadow-xs transition-all duration-300 hover:scale-105 active:scale-95"
 					title={`Switch to ${theme === "light" ? "Dark" : "Light"} mode`}
 				>
 					{theme === "light" ? (
-						<Moon className="h-4 w-4" />
+						<Moon className="h-4 w-4 text-slate-700 transition-transform duration-300 group-hover:-rotate-12" />
 					) : (
-						<Sun className="h-4 w-4 text-amber-400" />
+						<Sun className="h-4 w-4 text-amber-400 transition-transform duration-300 group-hover:rotate-90 drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]" />
 					)}
 				</button>
 			</div>

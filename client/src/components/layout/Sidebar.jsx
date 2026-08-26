@@ -334,19 +334,34 @@ export default function Sidebar() {
 						)}
 					</div>
 
-					{isExpanded && (
+					<div className="flex items-center gap-1">
 						<button
 							type="button"
-							onClick={() => {
-								logout();
-								navigate("/");
-							}}
-							className="p-1 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition-colors"
-							title="Log out"
+							onClick={toggleTheme}
+							className="p-1.5 text-slate-400 hover:text-amber-400 dark:hover:text-amber-300 hover:bg-slate-800 rounded-lg transition-colors"
+							title={`Switch to ${theme === "light" ? "Dark" : "Light"} mode`}
 						>
-							<LogOut className="h-4 w-4" />
+							{theme === "light" ? (
+								<Moon className="h-3.5 w-3.5" />
+							) : (
+								<Sun className="h-3.5 w-3.5 text-amber-400" />
+							)}
 						</button>
-					)}
+
+						{isExpanded && (
+							<button
+								type="button"
+								onClick={() => {
+									logout();
+									navigate("/");
+								}}
+								className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition-colors"
+								title="Log out"
+							>
+								<LogOut className="h-3.5 w-3.5" />
+							</button>
+						)}
+					</div>
 				</div>
 			</div>
 		</aside>
