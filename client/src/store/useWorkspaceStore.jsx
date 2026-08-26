@@ -357,7 +357,7 @@ export const useWorkspaceStore = create((set, get) => ({
 			const data = await res.json();
 			if (!res.ok) throw new Error(data.message || "Failed to complete sprint");
 
-			toast.success(`Sprint "${data.name}" marked Completed! 🎉`);
+			toast.success(`Sprint "${data.name}" completed`);
 			get().fetchSprints(projectId);
 			get().fetchWorkspaceById(projectId);
 			return data;
@@ -398,7 +398,7 @@ export const useWorkspaceStore = create((set, get) => ({
 			const data = await res.json();
 			if (!res.ok) throw new Error(data.message || "Failed to create ticket");
 
-			toast.success(`Issue ${data.task_key || ""} created successfully`);
+			toast.success(`Created issue ${data.task_key || ""}`);
 			set((state) => ({
 				currentWorkspace: state.currentWorkspace
 					? {
@@ -425,7 +425,7 @@ export const useWorkspaceStore = create((set, get) => ({
 			const data = await res.json();
 			if (!res.ok) throw new Error(data.message || "Failed to update ticket");
 
-			toast.success("Task updated");
+			toast.success("Changes saved");
 
 			set((state) => {
 				const updateList = (list) =>

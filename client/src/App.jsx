@@ -78,7 +78,18 @@ export default function App() {
 		<GoogleOAuthProvider
 			clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || "google-client-id"}
 		>
-			<Toaster position="top-right" richColors closeButton />
+			<Toaster
+				position="top-right"
+				expand={false}
+				closeButton={false}
+				theme="system"
+				toastOptions={{
+					style: {
+						fontFamily: "'IBM Plex Mono', monospace",
+						fontSize: "12px",
+					},
+				}}
+			/>
 			<RouterProvider router={router} />
 		</GoogleOAuthProvider>
 	);
