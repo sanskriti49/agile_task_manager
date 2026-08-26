@@ -46,7 +46,6 @@ async function runAllTests() {
 	});
 
 	try {
-		// 1. Auth & Signup
 		console.log("▶ 1. Testing Authentication (Signup, Login, Validation)...");
 		const email = `testuser_${Date.now()}@flux.dev`;
 		const signupRes = await makeRequest("/api/auth/signup", {
@@ -72,13 +71,11 @@ async function runAllTests() {
 		assert.strictEqual(invalidLogin.status, 401, "Invalid password should return 401");
 		console.log("  ✅ Authentication passed\n");
 
-		// 2. RBAC & Auth Guard
 		console.log("▶ 2. Testing Authorization & RBAC Guard...");
 		const unauthRes = await makeRequest("/api/projects");
 		assert.strictEqual(unauthRes.status, 401, "Unauthenticated request should return 401");
 		console.log("  ✅ Authorization guard passed\n");
 
-		// 3. Project Creation
 		console.log("▶ 3. Testing Project/Workspace Creation & Membership...");
 		const projRes = await makeRequest("/api/projects", {
 			method: "POST",
@@ -93,7 +90,6 @@ async function runAllTests() {
 		assert.ok(listProj.data.some((p) => p.id === testProject.id));
 		console.log("  ✅ Projects creation & listing passed\n");
 
-		// 4. Sprints Lifecycle & Constraints
 		console.log("▶ 4. Testing Sprint Lifecycle & Single Active Sprint Rule...");
 		const sprint1Res = await makeRequest(`/api/projects/${testProject.id}/sprints`, {
 			method: "POST",
@@ -103,7 +99,6 @@ async function runAllTests() {
 		assert.strictEqual(sprint1Res.status, 201);
 		testSprint = sprint1Res.data;
 
-		// Start Sprint 1
 		const startRes = await makeRequest(
 			`/api/projects/${testProject.id}/sprints/${testSprint.id}/start`,
 			{ method: "PATCH", token: authToken },
@@ -111,7 +106,6 @@ async function runAllTests() {
 		assert.strictEqual(startRes.status, 200);
 		assert.strictEqual(startRes.data.status, "active");
 
-		// Create Sprint 2 and try starting it while Sprint 1 is active -> 400
 		const sprint2Res = await makeRequest(`/api/projects/${testProject.id}/sprints`, {
 			method: "POST",
 			token: authToken,
@@ -123,7 +117,6 @@ async function runAllTests() {
 		);
 		assert.strictEqual(startConflict.status, 400, "Should prevent second active sprint");
 
-		// Complete Sprint 1
 		const completeRes = await makeRequest(
 			`/api/projects/${testProject.id}/sprints/${testSprint.id}/complete`,
 			{ method: "PATCH", token: authToken },
@@ -132,7 +125,6 @@ async function runAllTests() {
 		assert.strictEqual(completeRes.data.status, "completed");
 		console.log("  ✅ Sprint lifecycle & active constraint passed\n");
 
-		// 5. Tasks Creation & Lifecycle
 		console.log("▶ 5. Testing Task Creation, Story Points, Tags, & Status Updates...");
 		const task1Res = await makeRequest("/api/tickets", {
 			method: "POST",
@@ -174,7 +166,6 @@ async function runAllTests() {
 		assert.strictEqual(updateTask.data.status, "inprogress");
 		console.log("  ✅ Task creation & updates passed\n");
 
-		// 6. Dependencies & Cycle Check
 		console.log("▶ 6. Testing Task Dependencies & Cycle Prevention...");
 		const depRes = await makeRequest(`/api/tickets/${testTask1.id}/dependencies`, {
 			method: "POST",
@@ -191,7 +182,6 @@ async function runAllTests() {
 		assert.strictEqual(cycleRes.status, 400, "Circular dependency should return 400");
 		console.log("  ✅ Task dependencies & cycle checks passed\n");
 
-		// 7. Subtasks
 		console.log("▶ 7. Testing Subtasks CRUD...");
 		const subRes = await makeRequest(`/api/tickets/${testTask1.id}/subtasks`, {
 			method: "POST",
@@ -209,7 +199,6 @@ async function runAllTests() {
 		assert.strictEqual(toggleSub.data.is_completed, true);
 		console.log("  ✅ Subtasks operations passed\n");
 
-		// 8. Global Search & Analytics
 		console.log("▶ 8. Testing Global Search & Analytics Endpoints...");
 		const searchRes = await makeRequest("/api/search?q=Throughput", { token: authToken });
 		assert.strictEqual(searchRes.status, 200);

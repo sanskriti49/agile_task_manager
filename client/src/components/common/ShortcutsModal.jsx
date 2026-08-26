@@ -12,7 +12,6 @@ export default function ShortcutsModal() {
 		(state) => state.setIsCommandPaletteOpen,
 	);
 
-	// Global hotkeys listener (guarding against typing inside inputs or textareas)
 	useEffect(() => {
 		const handleKeyDown = (e) => {
 			const activeTag = document.activeElement?.tagName?.toLowerCase();

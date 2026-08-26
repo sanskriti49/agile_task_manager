@@ -7,10 +7,8 @@ require("dotenv").config();
 async function seed() {
 	console.log("🌱 Starting Database Seed...");
 
-	// 1. Run migrations first
 	await runMigrations();
 
-	// 2. Connect to Mongo
 	try {
 		await connectMongo();
 	} catch (e) {
@@ -22,7 +20,6 @@ async function seed() {
 	try {
 		await client.query("BEGIN");
 
-		// Clean old data in safe cascade order
 		await client.query("DELETE FROM public.notifications");
 		await client.query("DELETE FROM public.comments");
 		await client.query("DELETE FROM public.task_dependencies");
@@ -38,7 +35,6 @@ async function seed() {
 
 		console.log("🧹 Cleaned existing PostgreSQL records.");
 
-		// 3. Create Demo Users
 		const hashedPassword = await bcrypt.hash("password123", 10);
 
 		const usersData = [
@@ -60,7 +56,6 @@ async function seed() {
 
 		const [sanskriti, aria, rohan, priya] = createdUsers;
 
-		// 4. Create Demo Projects
 		const projectsData = [
 			{
 				name: "Flux Core Platform",
@@ -90,7 +85,6 @@ async function seed() {
 
 		const [fluxProject, mobileProject, aiProject] = createdProjects;
 
-		// 5. Add Members & WIP limits to Projects
 		for (const p of createdProjects) {
 			for (const u of createdUsers) {
 				const role = u.id === p.created_by ? "owner" : "member";
@@ -100,7 +94,6 @@ async function seed() {
 				);
 			}
 
-			// WIP Limits
 			await client.query(
 				`INSERT INTO public.project_wip_limits (project_id, column_id, wip_limit)
                  VALUES ($1, 'backlog', 20), ($1, 'todo', 10), ($1, 'inprogress', 4), ($1, 'done', 30)
@@ -110,7 +103,6 @@ async function seed() {
 		}
 		console.log(`📁 Seeded ${createdProjects.length} Projects with Team Memberships & WIP Limits`);
 
-		// 6. Create Sprints for Flux Project
 		const sprint1Res = await client.query(
 			`INSERT INTO public.sprints (project_id, name, goal, start_date, end_date, status)
              VALUES ($1, 'Sprint 1 - Foundation & Architecture', 'Deliver PostgreSQL schema, JWT auth, and basic board', NOW() - INTERVAL '21 days', NOW() - INTERVAL '7 days', 'completed')
@@ -137,7 +129,6 @@ async function seed() {
 
 		console.log("🔥 Seeded 3 Sprints (Completed, Active, Planned)");
 
-		// 7. Seed Tasks for Flux Project
 		const today = new Date();
 		const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
 		const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
@@ -240,7 +231,7 @@ async function seed() {
 				sprint_id: sprint2.id,
 				story_points: 5,
 				task_key: "FLUX-107",
-				due_date: pastDate, // Overdue task!
+				due_date: pastDate,
 				tags: ["Backend", "Worker"],
 			},
 			{
@@ -299,8 +290,7 @@ async function seed() {
 		}
 		console.log(`📋 Seeded ${createdTasks.length} Agile Tasks`);
 
-		// 8. Seed Subtasks
-		const task103 = createdTasks[2]; // Burndown Chart
+		const task103 = createdTasks[2];
 		const subtasksData = [
 			{ title: "Query sprint date range and story points", is_completed: true },
 			{ title: "Compute ideal burndown guideline slope", is_completed: true },
@@ -315,13 +305,11 @@ async function seed() {
 			);
 		}
 
-		// 9. Seed Task Dependencies (Task 103 is blocked by Task 101)
 		await client.query(
 			"INSERT INTO public.task_dependencies (task_id, depends_on_task_id, dependency_type) VALUES ($1, $2, 'blocked_by')",
 			[task103.id, createdTasks[0].id],
 		);
 
-		// 10. Seed Comments & Mentions
 		const commentsData = [
 			{
 				task_id: task103.id,
@@ -347,7 +335,6 @@ async function seed() {
 			);
 		}
 
-		// 11. Seed In-App Notifications
 		await client.query(
 			`INSERT INTO public.notifications (user_id, actor_id, project_id, task_id, type, title, message, is_read)
              VALUES 
@@ -360,7 +347,6 @@ async function seed() {
 		await client.query("COMMIT");
 		console.log("💬 Seeded Comments, Subtasks, Dependencies, and Notifications");
 
-		// 12. Seed MongoDB Activity Logs
 		try {
 			await ActivityLog.deleteMany({});
 			await ActivityLog.create([

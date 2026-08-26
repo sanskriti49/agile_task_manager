@@ -1,4 +1,3 @@
-// src/components/ui/BrandPanel.jsx
 
 import { LayoutGrid } from "lucide-react";
 import { PRODUCT_NAME } from "../../data/constants";
@@ -100,7 +99,6 @@ function MiniBoardPreview() {
 export default function BrandPanel({ headline, sub }) {
 	return (
 		<div className="relative hidden h-full overflow-hidden bg-slate-900 lg:flex lg:flex-col lg:p-10">
-			{/* backgrounds */}
 			<div className="absolute inset-0 dot-grid opacity-[0.06]" />
 			<div className="absolute -right-20 top-10 h-72 w-72 rounded-full bg-teal-500/20 blur-3xl" />
 			<div className="absolute -left-20 bottom-0 h-72 w-72 rounded-full bg-teal-700/10 blur-3xl" />
@@ -122,7 +120,6 @@ export default function BrandPanel({ headline, sub }) {
 				</div>
 			</div>
 
-			{/* 3. Footer — always at the bottom */}
 			<div className="relative flex shrink-0 items-center justify-between">
 				<div className="flex items-center gap-3">
 					<div className="flex -space-x-1.5">

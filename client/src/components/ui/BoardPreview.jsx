@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-// Custom styles for animations and scrollbars
 const customStyles = `
     @keyframes popIn {
         0% { opacity: 0; transform: scale(0.96) translateY(4px); }
@@ -153,7 +152,6 @@ const TicketCard = memo(function TicketCard({
 								}`}
 			style={{ animation: "popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1)" }}
 		>
-			{/* Hover Gradient Accent Line */}
 			<div className="absolute top-0 left-4 right-4 h-[2px] bg-gradient-to-r from-cyan-500/0 via-cyan-500/50 to-cyan-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-full" />
 
 			<div className="flex items-center justify-between gap-2">
@@ -353,7 +351,6 @@ export default function BoardPreview() {
 		boardRef.current = board;
 	}, [board]);
 
-	// Reactively derive the selected ticket along with its current status
 	const selectedTicket = useMemo(() => {
 		if (!selectedTicketId) return null;
 		for (const [col, items] of Object.entries(board)) {
@@ -461,7 +458,6 @@ export default function BoardPreview() {
 		<div className="relative rounded-2xl border border-slate-800/80 bg-slate-950/90 shadow-[0_0_80px_-20px_rgba(6,182,212,0.2)] backdrop-blur-xl p-4 sm:p-6 overflow-hidden text-slate-100">
 			<style>{customStyles}</style>
 
-			{/* Ambient Background Glows */}
 			<div className="absolute top-0 left-1/4 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none"></div>
 			<div className="absolute bottom-0 right-1/4 w-96 h-96 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none"></div>
 

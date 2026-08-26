@@ -23,7 +23,6 @@ export default function CollaboratorPresence() {
 				{collaborators.length} online
 			</span>
 
-			{/* Avatars Strip */}
 			<div className="flex items-center -space-x-1.5 ml-1">
 				{collaborators.slice(0, 4).map((c) => {
 					const initials = (c.name || "User")

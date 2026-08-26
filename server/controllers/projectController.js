@@ -1,10 +1,6 @@
 const { pool } = require("../config/db");
 const ActivityLog = require("../models/ActivityLog");
 
-/* ------------------------------------------------------------------ */
-/* 1. GET ALL PROJECTS FOR LOGGED-IN USER (Dashboard Command Center)   */
-/* Endpoint: GET /api/projects                                         */
-/* ------------------------------------------------------------------ */
 exports.getUserProjects = async (req, res) => {
 	const userId = req.user.userId;
 
@@ -30,10 +26,6 @@ exports.getUserProjects = async (req, res) => {
 	res.status(200).json(result.rows);
 };
 
-/* ------------------------------------------------------------------ */
-/* 2. CREATE A NEW PROJECT / WORKSPACE                                */
-/* Endpoint: POST /api/projects                                       */
-/* ------------------------------------------------------------------ */
 exports.createProject = async (req, res) => {
 	const { name, description } = req.body;
 	const userId = req.user.userId;
@@ -47,7 +39,6 @@ exports.createProject = async (req, res) => {
 	try {
 		await client.query("BEGIN");
 
-		// A. Insert Project
 		const projectRes = await client.query(
 			`INSERT INTO public.projects (name, description, created_by) 
              VALUES ($1, $2, $3) 
@@ -56,14 +47,12 @@ exports.createProject = async (req, res) => {
 		);
 		const newProject = projectRes.rows[0];
 
-		// B. Add Creator as 'owner' in projects_members
 		await client.query(
 			`INSERT INTO public.projects_members (project_id, user_id, role) 
              VALUES ($1, $2, 'owner')`,
 			[newProject.id, userId],
 		);
 
-		// C. Set default WIP limits
 		const defaultLimits = [
 			{ col: 'todo', limit: 10 },
 			{ col: 'inprogress', limit: 4 },
@@ -79,7 +68,6 @@ exports.createProject = async (req, res) => {
 
 		await client.query("COMMIT");
 
-		// D. Log Activity in MongoDB
 		const userRes = await pool.query(
 			"SELECT name FROM public.users WHERE id = $1",
 			[userId],
@@ -104,14 +92,9 @@ exports.createProject = async (req, res) => {
 	}
 };
 
-/* ------------------------------------------------------------------ */
-/* 3. GET SINGLE PROJECT DETAILS & BOARD DATA                          */
-/* Endpoint: GET /api/projects/:projectId                             */
-/* ------------------------------------------------------------------ */
 exports.getProjectById = async (req, res) => {
 	const { projectId } = req.params;
 
-	// A. Fetch Project details and member list
 	const projectRes = await pool.query(
 		`SELECT p.*, 
                 json_agg(DISTINCT jsonb_build_object('id', u.id, 'name', u.name, 'email', u.email, 'avatar', u.avatar_url, 'role', pm.role)) AS members
@@ -129,7 +112,6 @@ exports.getProjectById = async (req, res) => {
 
 	const project = projectRes.rows[0];
 
-	// B. Fetch all Tasks with subtasks counts, comments counts, and blockers
 	const tasksRes = await pool.query(
 		`SELECT 
             t.*,
@@ -153,7 +135,6 @@ exports.getProjectById = async (req, res) => {
 		[projectId],
 	);
 
-	// C. Fetch WIP limits
 	const wipRes = await pool.query(
 		"SELECT column_id, wip_limit FROM public.project_wip_limits WHERE project_id = $1",
 		[projectId],
@@ -163,7 +144,6 @@ exports.getProjectById = async (req, res) => {
 		wipLimits[r.column_id] = r.wip_limit;
 	});
 
-	// D. Fetch Active Sprint
 	const sprintRes = await pool.query(
 		"SELECT * FROM public.sprints WHERE project_id = $1 AND status = 'active' LIMIT 1",
 		[projectId],
@@ -177,10 +157,6 @@ exports.getProjectById = async (req, res) => {
 	});
 };
 
-/* ------------------------------------------------------------------ */
-/* 4. ADD A MEMBER TO A PROJECT                                       */
-/* Endpoint: POST /api/projects/:projectId/members                    */
-/* ------------------------------------------------------------------ */
 exports.addProjectMember = async (req, res) => {
 	const { projectId } = req.params;
 	const { email, role = "member" } = req.body;
@@ -223,7 +199,6 @@ exports.addProjectMember = async (req, res) => {
 	);
 	const actorName = actorRes.rows[0]?.name || "Admin";
 
-	// Notification to target user
 	await pool.query(
 		`INSERT INTO public.notifications (user_id, actor_id, project_id, type, title, message)
          VALUES ($1, $2, $3, 'assignment', $4, $5)`,
@@ -260,10 +235,6 @@ exports.addProjectMember = async (req, res) => {
 	});
 };
 
-/* ------------------------------------------------------------------ */
-/* 5. UPDATE PROJECT (Rename Workspace)                               */
-/* Endpoint: PATCH /api/projects/:projectId                           */
-/* ------------------------------------------------------------------ */
 exports.updateProject = async (req, res) => {
 	const { projectId } = req.params;
 	const { name, description } = req.body;
@@ -288,10 +259,6 @@ exports.updateProject = async (req, res) => {
 	res.status(200).json(result.rows[0]);
 };
 
-/* ------------------------------------------------------------------ */
-/* 6. SET WIP LIMITS                                                  */
-/* Endpoint: PUT /api/projects/:projectId/wip-limits                   */
-/* ------------------------------------------------------------------ */
 exports.setWipLimits = async (req, res) => {
 	const { projectId } = req.params;
 	const { columnId, limit } = req.body;
@@ -310,10 +277,6 @@ exports.setWipLimits = async (req, res) => {
 	res.status(200).json({ message: "WIP limit updated", columnId, limit });
 };
 
-/* ------------------------------------------------------------------ */
-/* 7. REMOVE MEMBER FROM PROJECT                                      */
-/* Endpoint: DELETE /api/projects/:projectId/members/:userId          */
-/* ------------------------------------------------------------------ */
 exports.removeProjectMember = async (req, res) => {
 	const { projectId, userId } = req.params;
 	const actorId = req.user.userId;
@@ -336,7 +299,6 @@ exports.removeProjectMember = async (req, res) => {
 		[projectId, userId],
 	);
 
-	// Unassign any tasks in this project
 	await pool.query(
 		"UPDATE public.tasks SET assigned_to = NULL WHERE project_id = $1 AND assigned_to = $2",
 		[projectId, userId],
@@ -350,10 +312,6 @@ exports.removeProjectMember = async (req, res) => {
 	res.status(200).json({ message: "Member removed from workspace", userId });
 };
 
-/* ------------------------------------------------------------------ */
-/* 8. UPDATE MEMBER ROLE                                              */
-/* Endpoint: PATCH /api/projects/:projectId/members/:userId           */
-/* ------------------------------------------------------------------ */
 exports.updateMemberRole = async (req, res) => {
 	const { projectId, userId } = req.params;
 	const { role } = req.body;
@@ -370,10 +328,6 @@ exports.updateMemberRole = async (req, res) => {
 	res.status(200).json({ message: "Role updated successfully", userId, role });
 };
 
-/* ------------------------------------------------------------------ */
-/* 9. DELETE PROJECT / WORKSPACE                                      */
-/* Endpoint: DELETE /api/projects/:projectId                          */
-/* ------------------------------------------------------------------ */
 exports.deleteProject = async (req, res) => {
 	const { projectId } = req.params;
 	const userId = req.user.userId;
@@ -435,10 +389,6 @@ exports.deleteProject = async (req, res) => {
 	}
 };
 
-/* ------------------------------------------------------------------ */
-/* 10. SEARCH ALL PLATFORM USERS (For Member Invitations)             */
-/* Endpoint: GET /api/projects/users/search                           */
-/* ------------------------------------------------------------------ */
 exports.searchAllUsers = async (req, res) => {
 	const q = req.query.q || "";
 	const result = await pool.query(

@@ -33,18 +33,14 @@ export default function Navbar({ onGetStarted }) {
 		e.preventDefault();
 
 		if (location.pathname === path) {
-			// Already on the correct page, just scroll and update URL hash
 			const el = document.getElementById(hash);
 			if (el) {
 				el.scrollIntoView({ behavior: "smooth" });
-				// Update the URL without jumping or reloading
 				window.history.replaceState(null, "", `#${hash}`);
 			}
 		} else {
-			// Navigate to the landing page first
 			navigate(path);
 
-			// Wait 500ms for the heavy landing page components to mount
 			setTimeout(() => {
 				const el = document.getElementById(hash);
 				if (el) {
@@ -88,7 +84,6 @@ export default function Navbar({ onGetStarted }) {
 					))}
 				</nav>
 
-				{/* Right Side Actions: Authenticated vs Guest */}
 				<div className="flex items-center gap-3">
 					{isAuthenticated ? (
 						<div className="flex items-center gap-2">

@@ -1,11 +1,6 @@
 import React from "react";
 
-/**
- * Centralized App Loader inspired by David Hu's React Spinners (davidhu.io/react-spinners)
- * Features: RingLoader, SyncLoader, ClipLoader with display font typography and full dark mode support.
- */
 
-// 1. RingLoader (Concentric Interlocking Orbiting Rings)
 function RingSpinner({ size = 48, color = "rgb(13, 148, 136)" }) {
 	const borderSize = Math.max(size / 10, 2);
 	return (
@@ -49,7 +44,6 @@ function RingSpinner({ size = 48, color = "rgb(13, 148, 136)" }) {
 	);
 }
 
-// 2. SyncLoader (3 Bouncing Pulsing Wave Dots)
 function SyncSpinner({ size = 10, color = "rgb(13, 148, 136)" }) {
 	return (
 		<div className="flex items-center gap-2">
@@ -83,7 +77,6 @@ function SyncSpinner({ size = 10, color = "rgb(13, 148, 136)" }) {
 	);
 }
 
-// 3. ClipLoader (Clean Sleek 360 Radial Spinner)
 function ClipSpinner({ size = 28, color = "rgb(13, 148, 136)" }) {
 	const borderSize = Math.max(size / 8, 2);
 	return (
@@ -103,7 +96,7 @@ function ClipSpinner({ size = 28, color = "rgb(13, 148, 136)" }) {
 
 export default function AppLoader({
 	text = "Loading...",
-	type = "ring", // "ring" | "sync" | "clip"
+	type = "ring",
 	size,
 	color = "#0d9488",
 	fullScreen = false,

@@ -31,7 +31,6 @@ export default function AuthTermsNotice({
 
 	return (
 		<>
-			{/* Renders in-context modal overlay */}
 			{useModal && (
 				<LegalModal
 					isOpen={modalOpen}

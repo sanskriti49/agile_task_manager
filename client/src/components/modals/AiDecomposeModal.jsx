@@ -30,7 +30,6 @@ export default function AiDecomposeModal() {
 		setIsDecomposing(true);
 
 		try {
-			// Check for Gemini API key env variable
 			const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
 			if (apiKey) {
 				const ai = new GoogleGenAI({ apiKey });
@@ -42,7 +41,6 @@ export default function AiDecomposeModal() {
 				const parsed = JSON.parse(text.replace(/```json|```/g, ""));
 				setSubtasks(parsed);
 			} else {
-				// Fallback intelligent breakdown simulation
 				await new Promise((r) => setTimeout(r, 1200));
 				setSubtasks([
 					{
@@ -67,7 +65,6 @@ export default function AiDecomposeModal() {
 			}
 		} catch (err) {
 			console.error("AI Generation error:", err);
-			// Fallback
 			setSubtasks([
 				{
 					title: `Setup baseline configuration for ${prompt.slice(0, 20)}`,
@@ -166,7 +163,6 @@ export default function AiDecomposeModal() {
 						)}
 					</button>
 
-					{/* Generated Sub-tasks preview */}
 					{subtasks && (
 						<div className="mt-4 space-y-3">
 							<span className="font-mono-ui text-xs font-bold uppercase tracking-wider text-indigo-900">

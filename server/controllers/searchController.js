@@ -1,9 +1,5 @@
 const { pool } = require("../config/db");
 
-/* ------------------------------------------------------------------ */
-/* GLOBAL SEARCH ACROSS PROJECTS, TASKS, COMMENTS, MEMBERS            */
-/* Endpoint: GET /api/search?q=searchTerm                             */
-/* ------------------------------------------------------------------ */
 exports.globalSearch = async (req, res) => {
 	const userId = req.user.userId;
 	const q = req.query.q ? req.query.q.trim() : "";
@@ -19,7 +15,6 @@ exports.globalSearch = async (req, res) => {
 
 	const searchPattern = `%${q}%`;
 
-	// 1. Search User's Projects
 	const projectsRes = await pool.query(
 		`SELECT p.id, p.name, p.description, pm.role, COUNT(t.id)::INT AS task_count
          FROM public.projects p
@@ -32,7 +27,6 @@ exports.globalSearch = async (req, res) => {
 		[userId, searchPattern],
 	);
 
-	// 2. Search Tasks in User's Projects
 	const tasksRes = await pool.query(
 		`SELECT 
             t.id, t.project_id, t.title, t.description, t.status, t.priority, 
@@ -55,7 +49,6 @@ exports.globalSearch = async (req, res) => {
 		[userId, searchPattern, q],
 	);
 
-	// 3. Search Comments in User's Projects
 	const commentsRes = await pool.query(
 		`SELECT 
             c.id, c.task_id, c.body, c.created_at,
@@ -73,7 +66,6 @@ exports.globalSearch = async (req, res) => {
 		[userId, searchPattern],
 	);
 
-	// 4. Search Project Members in User's Projects
 	const membersRes = await pool.query(
 		`SELECT DISTINCT 
             u.id, u.name, u.email, u.avatar_url,

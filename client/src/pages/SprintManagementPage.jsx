@@ -86,7 +86,6 @@ export default function SprintManagementPage() {
 	return (
 		<div className="w-full bg-slate-50 dark:bg-slate-950 min-h-full text-slate-900 dark:text-slate-100">
 			<main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-				{/* Header */}
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200/80 dark:border-slate-800">
 					<div>
 						<Link
@@ -113,7 +112,6 @@ export default function SprintManagementPage() {
 					</button>
 				</div>
 
-				{/* 1. Active Sprint Showcase */}
 				{activeSprint ? (
 					<section className="my-8 rounded-2xl border border-amber-300 dark:border-amber-900/80 bg-white dark:bg-slate-900 shadow-md overflow-hidden">
 						<div className="p-6 bg-gradient-to-r from-amber-500/10 via-orange-500/5 to-transparent border-b border-slate-100 dark:border-slate-800">
@@ -163,7 +161,6 @@ export default function SprintManagementPage() {
 								</div>
 							</div>
 
-							{/* Progress Meter */}
 							<div className="mt-6 ">
 								<div className="flex items-center justify-between text-xs mb-1.5">
 									<span className="font-semibold text-slate-700 dark:text-slate-300">
@@ -199,7 +196,6 @@ export default function SprintManagementPage() {
 							</div>
 						</div>
 
-						{/* Active Sprint Tasks List */}
 						<div className="p-6">
 							<h3 className="display font-bold text-xs uppercase tracking-wider text-slate-500 mb-3">
 								Committed Tasks in this Sprint
@@ -274,7 +270,6 @@ export default function SprintManagementPage() {
 					</div>
 				)}
 
-				{/* 2. Burndown Chart Section */}
 				{burndownData && burndownData.burndownData && (
 					<section className="my-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-2xs">
 						<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
@@ -290,7 +285,6 @@ export default function SprintManagementPage() {
 								</p>
 							</div>
 
-							{/* Sprint selector */}
 							{sprints.length > 0 && (
 								<select
 									value={selectedSprintForBurndown || ""}
@@ -309,7 +303,6 @@ export default function SprintManagementPage() {
 							)}
 						</div>
 
-						{/* Chart Visualization */}
 						<div className="h-48 flex items-end gap-2 border-b border-l border-slate-200 dark:border-slate-800 pt-6 px-4 pb-2 ">
 							{burndownData.burndownData.map((d, index) => {
 								const maxPts = Math.max(1, burndownData.totalStoryPoints);
@@ -328,13 +321,11 @@ export default function SprintManagementPage() {
 										className="flex-1 flex flex-col items-center gap-1 group relative h-full justify-end"
 									>
 										<div className="w-full flex items-end justify-center gap-1 h-full">
-											{/* Ideal Bar */}
 											<div
 												className="w-1/2 bg-slate-200 dark:bg-slate-700 rounded-t-sm"
 												style={{ height: `${idealHeight}%` }}
 												title={`Ideal: ${d.idealPoints} pts`}
 											/>
-											{/* Actual Bar */}
 											{actualHeight !== null && (
 												<div
 													className="w-1/2 bg-teal-500 rounded-t-sm"
@@ -348,7 +339,6 @@ export default function SprintManagementPage() {
 											{d.day}
 										</span>
 
-										{/* Tooltip */}
 										<div className="pointer-events-none absolute -top-12 hidden group-hover:block bg-slate-900 text-white text-[10px] py-1 px-2 rounded font-bold shadow-lg z-20 whitespace-nowrap">
 											{d.day} ({d.date}): Ideal {d.idealPoints} pts | Actual{" "}
 											{d.actualPoints !== null
@@ -375,7 +365,6 @@ export default function SprintManagementPage() {
 					</section>
 				)}
 
-				{/* 3. Planned Sprints */}
 				{plannedSprints.length > 0 && (
 					<section className="my-8">
 						<h3 className="display font-bold text-sm uppercase tracking-wider text-slate-500 mb-4">
@@ -448,7 +437,6 @@ export default function SprintManagementPage() {
 					</section>
 				)}
 
-				{/* 4. Sprint Backlog */}
 				<section className="my-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-2xs">
 					<div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
 						<div>
@@ -486,7 +474,6 @@ export default function SprintManagementPage() {
 									</div>
 
 									<div className="flex items-center gap-2 self-end sm:self-auto  text-xs">
-										{/* Sprint Assignment Dropdown */}
 										<select
 											value=""
 											onClick={(e) => e.stopPropagation()}

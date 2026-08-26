@@ -32,7 +32,6 @@ const ensureUUIDExtension = async () => {
 		await pool.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
 		await pool.query('CREATE EXTENSION IF NOT EXISTS "pgcrypto"');
 	} catch (err) {
-		// ignore if already exists
 	}
 };
 

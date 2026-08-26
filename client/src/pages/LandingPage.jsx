@@ -46,7 +46,6 @@ const FEATURES = [
 	},
 ];
 
-// 🚀 PERF: Memoize the card so it doesn't re-render when parent state changes
 
 function Features() {
 	return (

@@ -8,7 +8,7 @@ export default function Logo({
 	textClassName = "",
 	to = "/",
 	onClick,
-	variant = "auto", // "auto" | "light" | "dark" | "sidebar"
+	variant = "auto",
 	...props
 }) {
 	const idPrefix = React.useId().replace(/:/g, "");
@@ -74,7 +74,6 @@ export default function Logo({
 					</filter>
 				</defs>
 
-				{/* Kanban Flow Columns */}
 				<g filter={`url(#${glowFilter})`}>
 					<rect
 						x="5"
@@ -105,7 +104,6 @@ export default function Logo({
 						opacity="0.95"
 						className="transition-transform duration-300 group-hover:-translate-y-0.5"
 					/>
-					{/* Velocity Spark Chevron */}
 					<path
 						d="M 9.5 22.5 L 20 12 L 30.5 22.5"
 						stroke="#FFFFFF"

@@ -1,9 +1,5 @@
 const { pool } = require("../config/db");
 
-/* ------------------------------------------------------------------ */
-/* 1. GET LOGGED-IN USER NOTIFICATIONS                                */
-/* Endpoint: GET /api/notifications                                   */
-/* ------------------------------------------------------------------ */
 exports.getUserNotifications = async (req, res) => {
 	const userId = req.user.userId;
 
@@ -36,10 +32,6 @@ exports.getUserNotifications = async (req, res) => {
 	});
 };
 
-/* ------------------------------------------------------------------ */
-/* 2. MARK SINGLE NOTIFICATION AS READ                                */
-/* Endpoint: PATCH /api/notifications/:id/read                        */
-/* ------------------------------------------------------------------ */
 exports.markAsRead = async (req, res) => {
 	const { id } = req.params;
 	const userId = req.user.userId;
@@ -56,10 +48,6 @@ exports.markAsRead = async (req, res) => {
 	res.status(200).json(result.rows[0]);
 };
 
-/* ------------------------------------------------------------------ */
-/* 3. MARK ALL NOTIFICATIONS AS READ                                  */
-/* Endpoint: PATCH /api/notifications/read-all                        */
-/* ------------------------------------------------------------------ */
 exports.markAllAsRead = async (req, res) => {
 	const userId = req.user.userId;
 

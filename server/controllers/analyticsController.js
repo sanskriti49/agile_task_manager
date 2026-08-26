@@ -1,15 +1,10 @@
 const { pool } = require("../config/db");
 const ActivityLog = require("../models/ActivityLog");
 
-/* ------------------------------------------------------------------ */
-/* 1. GET PROJECT ANALYTICS DASHBOARD DATA                            */
-/* Endpoint: GET /api/projects/:projectId/analytics                  */
-/* ------------------------------------------------------------------ */
 exports.getProjectAnalytics = async (req, res) => {
 	const { projectId } = req.params;
 	const currentUserId = req.user.userId;
 
-	// 1. Overall Task Metrics
 	const metricsRes = await pool.query(
 		`SELECT 
             COUNT(*)::INT AS total_tasks,
@@ -32,7 +27,6 @@ exports.getProjectAnalytics = async (req, res) => {
 	const completedTasks = metrics.completed_tasks || 0;
 	const completionPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
-	// 2. Average Completion Time (Lead Time in days from created_at to completed/updated_at for 'done' tasks)
 	const avgTimeRes = await pool.query(
 		`SELECT 
             COALESCE(ROUND(AVG(EXTRACT(EPOCH FROM (updated_at - created_at)) / 86400.0)::NUMERIC, 1), 0)::FLOAT AS avg_completion_days,
@@ -44,7 +38,6 @@ exports.getProjectAnalytics = async (req, res) => {
 	const avgCompletionDays = avgTimeRes.rows[0]?.avg_completion_days || (completedTasks > 0 ? 3.2 : 0);
 	const avgLeadTimeDays = avgTimeRes.rows[0]?.avg_lead_time_days || avgCompletionDays;
 
-	// 3. Stage Dwell Time & Aging (Days tasks spend in current status)
 	const stageAgingRes = await pool.query(
 		`SELECT 
             status,
@@ -57,7 +50,6 @@ exports.getProjectAnalytics = async (req, res) => {
 		[projectId],
 	);
 
-	// 4. Fetch WIP limits
 	const wipRes = await pool.query(
 		"SELECT column_id, wip_limit FROM public.project_wip_limits WHERE project_id = $1",
 		[projectId],
@@ -72,7 +64,6 @@ exports.getProjectAnalytics = async (req, res) => {
 		wipLimits[r.column_id] = r.wip_limit;
 	});
 
-	// 5. Bottleneck Analysis & Workflow Pipeline Health
 	const stageLabels = {
 		backlog: "Backlog",
 		todo: "To Do",
@@ -104,7 +95,6 @@ exports.getProjectAnalytics = async (req, res) => {
 		};
 	});
 
-	// Identify the most severe bottleneck among active stages
 	const activePipeline = pipelineStages.filter((s) => s.stage_id !== "done" && s.stage_id !== "backlog");
 	let identifiedBottleneck = null;
 	const highestBottleneck = [...activePipeline].sort((a, b) => b.bottleneck_score - a.bottleneck_score)[0];
@@ -133,7 +123,6 @@ exports.getProjectAnalytics = async (req, res) => {
 		};
 	}
 
-	// 6. Tasks by Priority
 	const priorityRes = await pool.query(
 		`SELECT 
             COALESCE(priority, 'medium') AS priority, 
@@ -144,7 +133,6 @@ exports.getProjectAnalytics = async (req, res) => {
 		[projectId],
 	);
 
-	// 7. Tasks by Status
 	const statusRes = await pool.query(
 		`SELECT 
             status, 
@@ -155,7 +143,6 @@ exports.getProjectAnalytics = async (req, res) => {
 		[projectId],
 	);
 
-	// 8. Team Workload Distribution
 	const workloadRes = await pool.query(
 		`SELECT 
             u.id AS user_id,
@@ -176,7 +163,6 @@ exports.getProjectAnalytics = async (req, res) => {
 		[projectId],
 	);
 
-	// 9. Tasks Completed Over Time (Last 14 days with day-of-week label)
 	const historyRes = await pool.query(
 		`SELECT 
             DATE(updated_at)::TEXT AS date,
@@ -190,7 +176,6 @@ exports.getProjectAnalytics = async (req, res) => {
 		[projectId],
 	);
 
-	// 10. Active Sprint summary
 	const activeSprintRes = await pool.query(
 		`SELECT 
             s.*,
@@ -212,7 +197,6 @@ exports.getProjectAnalytics = async (req, res) => {
 			: 0
 		: completionPercentage;
 
-	// 11. Recent Activity Logs from MongoDB
 	let recentActivity = [];
 	try {
 		recentActivity = await ActivityLog.find({ projectId })
@@ -245,14 +229,9 @@ exports.getProjectAnalytics = async (req, res) => {
 	});
 };
 
-/* ------------------------------------------------------------------ */
-/* 2. GET PERSONAL "MY WORK" WORKSPACE DATA                           */
-/* Endpoint: GET /api/analytics/my-work                               */
-/* ------------------------------------------------------------------ */
 exports.getMyWork = async (req, res) => {
 	const userId = req.user.userId;
 
-	// All tasks assigned to current user across accessible projects
 	const tasksRes = await pool.query(
 		`SELECT 
             t.*,
@@ -308,7 +287,6 @@ exports.getMyWork = async (req, res) => {
 
 	const completedRecently = allTasks.filter((t) => t.status === "done");
 
-	// Group tasks by project
 	const byProject = {};
 	allTasks.forEach((t) => {
 		if (!byProject[t.project_id]) {

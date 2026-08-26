@@ -1,9 +1,5 @@
 const ActivityLog = require("../models/ActivityLog");
 
-/* ------------------------------------------------------------------ */
-/* GET PROJECT ACTIVITY TIMELINE                                       */
-/* Endpoint: GET /api/activity-logs/:projectId                        */
-/* ------------------------------------------------------------------ */
 exports.getProjectActivities = async (req, res) => {
 	const { projectId } = req.params;
 	const page = parseInt(req.query.page, 10) || 1;
@@ -18,7 +14,6 @@ exports.getProjectActivities = async (req, res) => {
 			.limit(limit)
 			.lean();
 
-		// Transform and format activities into rich human-readable events
 		const formatted = logs.map((log) => {
 			let humanText = log.message;
 			if (!humanText) {

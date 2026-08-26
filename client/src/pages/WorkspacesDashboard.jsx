@@ -189,7 +189,6 @@ export default function WorkspacesDashboard() {
 	return (
 		<div className="w-full bg-slate-50 dark:bg-slate-950 min-h-full text-slate-900 dark:text-slate-100">
 			<main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-				{/* Greeting & Header */}
 				<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-6 border-b border-slate-200/80 dark:border-slate-800">
 					<div>
 						<span className="inter text-xs font-bold uppercase tracking-wide text-teal-600 dark:text-teal-400">
@@ -223,7 +222,6 @@ export default function WorkspacesDashboard() {
 					</div>
 				</div>
 
-				{/* Stat Ledger */}
 				<div className="mt-6 onest grid grid-cols-2 gap-3 sm:flex sm:gap-0 sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200/80 dark:sm:border-slate-800 sm:divide-x sm:divide-slate-200/80 dark:sm:divide-slate-800 bg-white dark:bg-slate-900 shadow-2xs font-mono-ui">
 					<StatSegment
 						icon={LayoutGrid}
@@ -248,7 +246,6 @@ export default function WorkspacesDashboard() {
 					/>
 				</div>
 
-				{/* Workspaces Grid */}
 				{loading && workspaces.length === 0 ? (
 					<AppLoader
 						text="Loading workspaces..."

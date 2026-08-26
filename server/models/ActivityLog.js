@@ -62,6 +62,5 @@ const activityLogSchema = new mongoose.Schema(
 	},
 );
 activityLogSchema.index({ projectId: 1, createdAt: -1 });
-//activityLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 });
 
 module.exports = mongoose.model("ActivityLog", activityLogSchema);

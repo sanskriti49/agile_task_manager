@@ -9,7 +9,6 @@ export default function RootLayout() {
 
 	useEffect(() => {
 		if (pageRef.current) {
-			// Subtle opacity fade without vertical offset expansion
 			gsap.fromTo(
 				pageRef.current,
 				{
@@ -23,7 +22,7 @@ export default function RootLayout() {
 				},
 			);
 		}
-	}, [location.pathname]); // Trigger on route change
+	}, [location.pathname]);
 
 	return (
 		<div

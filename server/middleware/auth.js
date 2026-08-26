@@ -10,7 +10,7 @@ const authenticate = (req, res, next) => {
 	const token = authHeader.split(" ")[1];
 	try {
 		const decoded = jwt.verify(token, process.env.JWT_SECRET);
-		req.user = decoded; // Contains userId and email
+		req.user = decoded;
 		next();
 	} catch (err) {
 		return res.status(401).json({ message: "Unauthorized: Invalid token" });
@@ -22,7 +22,6 @@ const requireProjectMember = async (req, res, next) => {
 		req.params.projectId || req.body.projectId || req.query.projectId;
 
 	const userId = req.user.userId;
-	// Fallback: If no explicit projectId passed but taskId exists in params
 	if (!projectId && req.params.taskId) {
 		const taskRes = await pool.query(
 			"SELECT project_id FROM public.tasks WHERE id = $1",

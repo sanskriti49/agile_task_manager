@@ -1,10 +1,6 @@
 const { pool } = require("../config/db");
 const ActivityLog = require("../models/ActivityLog");
 
-/* ------------------------------------------------------------------ */
-/* 1. GET ALL SPRINTS FOR A PROJECT                                    */
-/* Endpoint: GET /api/projects/:projectId/sprints                     */
-/* ------------------------------------------------------------------ */
 exports.getProjectSprints = async (req, res) => {
 	const { projectId } = req.params;
 
@@ -32,10 +28,6 @@ exports.getProjectSprints = async (req, res) => {
 	res.status(200).json(result.rows);
 };
 
-/* ------------------------------------------------------------------ */
-/* 2. CREATE A NEW SPRINT                                             */
-/* Endpoint: POST /api/projects/:projectId/sprints                    */
-/* ------------------------------------------------------------------ */
 exports.createSprint = async (req, res) => {
 	const { projectId } = req.params;
 	const { name, goal, start_date, end_date } = req.body;
@@ -60,11 +52,9 @@ exports.createSprint = async (req, res) => {
 
 	const newSprint = insertRes.rows[0];
 
-	// Get actor name
 	const userRes = await pool.query("SELECT name FROM public.users WHERE id = $1", [userId]);
 	const userName = userRes.rows[0]?.name || "Team Member";
 
-	// MongoDB Activity
 	await ActivityLog.create({
 		projectId,
 		userId,
@@ -74,7 +64,6 @@ exports.createSprint = async (req, res) => {
 		newValue: newSprint,
 	}).catch((err) => console.error("MongoDB ActivityLog Error:", err));
 
-	// Socket.io
 	const io = req.app.get("io");
 	if (io) {
 		io.to(projectId).emit("sprint_created", newSprint);
@@ -83,15 +72,10 @@ exports.createSprint = async (req, res) => {
 	res.status(201).json(newSprint);
 };
 
-/* ------------------------------------------------------------------ */
-/* 3. START SPRINT                                                    */
-/* Endpoint: PATCH /api/projects/:projectId/sprints/:sprintId/start   */
-/* ------------------------------------------------------------------ */
 exports.startSprint = async (req, res) => {
 	const { projectId, sprintId } = req.params;
 	const userId = req.user.userId;
 
-	// Check if another sprint is currently active in this project
 	const activeCheck = await pool.query(
 		"SELECT id, name FROM public.sprints WHERE project_id = $1 AND status = 'active' AND id != $2",
 		[projectId, sprintId],
@@ -117,11 +101,9 @@ exports.startSprint = async (req, res) => {
 
 	const activeSprint = updateRes.rows[0];
 
-	// Actor name
 	const userRes = await pool.query("SELECT name FROM public.users WHERE id = $1", [userId]);
 	const userName = userRes.rows[0]?.name || "Team Member";
 
-	// Log Activity
 	await ActivityLog.create({
 		projectId,
 		userId,
@@ -131,7 +113,6 @@ exports.startSprint = async (req, res) => {
 		newValue: activeSprint,
 	}).catch((err) => console.error("MongoDB ActivityLog Error:", err));
 
-	// Create notifications for all project members
 	const membersRes = await pool.query(
 		"SELECT user_id FROM public.projects_members WHERE project_id = $1 AND user_id != $2",
 		[projectId, userId],
@@ -151,7 +132,6 @@ exports.startSprint = async (req, res) => {
 		);
 	}
 
-	// Socket.io
 	const io = req.app.get("io");
 	if (io) {
 		io.to(projectId).emit("sprint_started", activeSprint);
@@ -161,10 +141,6 @@ exports.startSprint = async (req, res) => {
 	res.status(200).json(activeSprint);
 };
 
-/* ------------------------------------------------------------------ */
-/* 4. COMPLETE SPRINT                                                 */
-/* Endpoint: PATCH /api/projects/:projectId/sprints/:sprintId/complete*/
-/* ------------------------------------------------------------------ */
 exports.completeSprint = async (req, res) => {
 	const { projectId, sprintId } = req.params;
 	const userId = req.user.userId;
@@ -174,7 +150,6 @@ exports.completeSprint = async (req, res) => {
 	try {
 		await client.query("BEGIN");
 
-		// 1. Mark sprint completed
 		const updateRes = await client.query(
 			`UPDATE public.sprints 
              SET status = 'completed', end_date = NOW(), updated_at = NOW() 
@@ -190,7 +165,6 @@ exports.completeSprint = async (req, res) => {
 
 		const completedSprint = updateRes.rows[0];
 
-		// 2. Unassign incomplete tasks back to backlog
 		await client.query(
 			`UPDATE public.tasks 
              SET sprint_id = NULL, updated_at = NOW() 
@@ -200,11 +174,9 @@ exports.completeSprint = async (req, res) => {
 
 		await client.query("COMMIT");
 
-		// Actor name
 		const userRes = await pool.query("SELECT name FROM public.users WHERE id = $1", [userId]);
 		const userName = userRes.rows[0]?.name || "Team Member";
 
-		// Log Activity
 		await ActivityLog.create({
 			projectId,
 			userId,
@@ -214,7 +186,6 @@ exports.completeSprint = async (req, res) => {
 			newValue: completedSprint,
 		}).catch((err) => console.error("MongoDB ActivityLog Error:", err));
 
-		// Notifications
 		const membersRes = await pool.query(
 			"SELECT user_id FROM public.projects_members WHERE project_id = $1 AND user_id != $2",
 			[projectId, userId],
@@ -234,7 +205,6 @@ exports.completeSprint = async (req, res) => {
 			);
 		}
 
-		// Socket.io
 		const io = req.app.get("io");
 		if (io) {
 			io.to(projectId).emit("sprint_completed", completedSprint);
@@ -250,10 +220,6 @@ exports.completeSprint = async (req, res) => {
 	}
 };
 
-/* ------------------------------------------------------------------ */
-/* 5. GET SPRINT BURNDOWN METRICS                                     */
-/* Endpoint: GET /api/projects/:projectId/sprints/:sprintId/burndown  */
-/* ------------------------------------------------------------------ */
 exports.getSprintBurndown = async (req, res) => {
 	const { projectId, sprintId } = req.params;
 
@@ -268,7 +234,6 @@ exports.getSprintBurndown = async (req, res) => {
 
 	const sprint = sprintRes.rows[0];
 
-	// Fetch all tasks that were assigned to this sprint or completed in this sprint
 	const tasksRes = await pool.query(
 		`SELECT id, title, status, story_points, created_at, updated_at 
          FROM public.tasks 
@@ -280,7 +245,6 @@ exports.getSprintBurndown = async (req, res) => {
 	const totalStoryPoints = tasks.reduce((sum, t) => sum + (t.story_points || 1), 0);
 	const totalTasksCount = tasks.length;
 
-	// Calculate ideal vs actual burndown points across sprint timeline
 	const start = new Date(sprint.start_date || sprint.created_at);
 	const end = sprint.end_date ? new Date(sprint.end_date) : new Date(start.getTime() + 14 * 24 * 60 * 60 * 1000);
 	const totalDays = Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60 * 24)));
@@ -290,7 +254,6 @@ exports.getSprintBurndown = async (req, res) => {
 		const dayDate = new Date(start.getTime() + i * 24 * 60 * 60 * 1000);
 		const idealRemaining = Math.max(0, totalStoryPoints - (totalStoryPoints / totalDays) * i);
 
-		// Compute actual remaining on this day
 		const completedUpToDay = tasks.filter((t) => {
 			if (t.status !== "done") return false;
 			const updatedAt = new Date(t.updated_at);

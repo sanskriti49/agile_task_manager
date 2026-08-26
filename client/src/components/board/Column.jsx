@@ -28,7 +28,6 @@ export default function Column({ col, colTickets = [], wipLimit = 0 }) {
 					: "bg-white/70 dark:bg-slate-900/60 border-slate-200/80 dark:border-slate-800"
 			}`}
 		>
-			{/* Column Header */}
 			<div className="flex items-center justify-between mb-2 shrink-0">
 				<div className="flex items-center gap-2 min-w-0">
 					<span
@@ -62,7 +61,6 @@ export default function Column({ col, colTickets = [], wipLimit = 0 }) {
 				</button>
 			</div>
 
-			{/* WIP Limit Exceeded Warning */}
 			{isWipExceeded && (
 				<div className="mb-2.5 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-100/80 dark:bg-rose-950/80 border border-rose-200 dark:border-rose-800 text-[11px] font-mono-ui font-semibold text-rose-700 dark:text-rose-300">
 					<AlertCircle className="h-3.5 w-3.5 shrink-0" />
@@ -72,7 +70,6 @@ export default function Column({ col, colTickets = [], wipLimit = 0 }) {
 				</div>
 			)}
 
-			{/* Droppable Container */}
 			<Droppable droppableId={String(col.id)} ignoreContainerClipping={true}>
 				{(provided, snapshot) => (
 					<div
@@ -132,7 +129,6 @@ export default function Column({ col, colTickets = [], wipLimit = 0 }) {
 													: "border-slate-200/80 dark:border-slate-800 hover:border-teal-300 dark:hover:border-teal-700"
 											}`}
 										>
-											{/* Top Row: Task Key & Priority */}
 											<div className="flex items-center justify-between gap-2 mb-1.5">
 												<span className="text-[11px] font-mono font-bold text-slate-400 dark:text-slate-500">
 													{t.task_key || t.id.slice(0, 7)}
@@ -151,12 +147,10 @@ export default function Column({ col, colTickets = [], wipLimit = 0 }) {
 												</div>
 											</div>
 
-											{/* Task Title */}
 											<p className="display text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 leading-snug">
 												{t.title}
 											</p>
 
-											{/* Tags / Labels */}
 											{tagsArray.length > 0 && (
 												<div className="flex flex-wrap gap-1 mt-2">
 													{tagsArray.slice(0, 3).map((tag, tagIdx) => (
@@ -170,9 +164,7 @@ export default function Column({ col, colTickets = [], wipLimit = 0 }) {
 												</div>
 											)}
 
-											{/* Bottom Meta Row */}
 											<div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-slate-400 font-mono-ui text-[11px]">
-												{/* Left Badges (Subtasks & Blockers & Due Date) */}
 												<div className="flex items-center gap-2">
 													{t.total_subtasks > 0 && (
 														<span
@@ -216,7 +208,6 @@ export default function Column({ col, colTickets = [], wipLimit = 0 }) {
 													)}
 												</div>
 
-												{/* Right: Assignee */}
 												{(t.assignee_name || t.assignee) && (
 													<span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-md truncate max-w-[80px]">
 														{(t.assignee_name || t.assignee).split(" ")[0]}

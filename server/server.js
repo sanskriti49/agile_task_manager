@@ -26,21 +26,15 @@ const io = new Server(server, {
 	},
 });
 
-// Attach Socket.io instance to Express App instance for controller access
 app.set("io", io);
 
 app.use(cors());
 app.use(express.json());
 
-/* ------------------------------------------------------------------ */
-/* Real-Time Presence & Collaboration State Management                */
-/* ------------------------------------------------------------------ */
-// Map: workspaceId -> Map(socketId -> { userId, name, avatar })
 const workspacePresence = new Map();
 const socketWorkspaceMap = new Map();
 
 io.on("connection", (socket) => {
-	// 1. Join Workspace Room with User Presence
 	socket.on("join_workspace", ({ workspaceId, user } = {}) => {
 		if (!workspaceId) return;
 
@@ -59,12 +53,10 @@ io.on("connection", (socket) => {
 			});
 		}
 
-		// Broadcast updated presence list to everyone in this workspace room
 		const currentCollaborators = Array.from(
 			workspacePresence.get(workspaceId).values(),
 		);
 
-		// Deduplicate collaborators by user id
 		const uniqueCollaborators = [];
 		const seen = new Set();
 		for (const c of currentCollaborators) {
@@ -81,7 +73,6 @@ io.on("connection", (socket) => {
 		});
 	});
 
-	// 2. Leave Workspace Room
 	socket.on("leave_workspace", (workspaceId) => {
 		socket.leave(workspaceId);
 		if (workspacePresence.has(workspaceId)) {
@@ -104,7 +95,6 @@ io.on("connection", (socket) => {
 		socketWorkspaceMap.delete(socket.id);
 	});
 
-	// 3. Disconnect
 	socket.on("disconnect", () => {
 		const workspaceId = socketWorkspaceMap.get(socket.id);
 		if (workspaceId && workspacePresence.has(workspaceId)) {
@@ -128,9 +118,6 @@ io.on("connection", (socket) => {
 	});
 });
 
-/* ------------------------------------------------------------------ */
-/* REST API Routes                                                    */
-/* ------------------------------------------------------------------ */
 app.use("/api/auth", authRoutes);
 app.use("/api/tickets", taskRoutes);
 app.use("/api/projects", projectRoutes);
@@ -139,7 +126,6 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/activity-logs", activityRoutes);
 
-// Health check endpoint
 app.get("/api/health", (req, res) => {
 	res.status(200).json({ status: "healthy", timestamp: new Date() });
 });

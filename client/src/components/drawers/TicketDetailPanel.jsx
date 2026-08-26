@@ -45,9 +45,8 @@ export default function TicketDetailPanel() {
 	const [depTargetId, setDepTargetId] = useState("");
 	const [depType, setDepType] = useState("blocks");
 	const [commentDraft, setCommentDraft] = useState("");
-	const [activeTab, setActiveTab] = useState("details"); // 'details' | 'comments' | 'subtasks' | 'deps'
+	const [activeTab, setActiveTab] = useState("details");
 
-	// Sync local drafts when selected ticket changes
 	useEffect(() => {
 		if (selected) {
 			setTitleDraft(selected.title || "");
@@ -111,7 +110,6 @@ export default function TicketDetailPanel() {
 		}
 	};
 
-	// Helper to highlight @mentions in comments
 	const renderCommentText = (text = "") => {
 		const parts = text.split(/(@[A-Za-z0-9_.\s]+?)(?=[,\s!?]|$)/g);
 		return parts.map((part, idx) => {
@@ -135,10 +133,8 @@ export default function TicketDetailPanel() {
 			role="dialog"
 			aria-label="Ticket details panel"
 		>
-			{/* Top Brand Stripe */}
 			<div className="h-1 brand-gradient shrink-0" />
 
-			{/* Panel Header */}
 			<div className="h-16 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between px-6 gap-3 shrink-0 bg-slate-50/50 dark:bg-slate-950/40 font-mono-ui">
 				<div className="flex items-center gap-2">
 					<span className="text-xs font-bold text-slate-400 dark:text-slate-500">
@@ -171,9 +167,7 @@ export default function TicketDetailPanel() {
 				</div>
 			</div>
 
-			{/* Scrollable Content Body */}
 			<div className="flex-1 overflow-y-auto p-6 space-y-6">
-				{/* Title Field */}
 				<div>
 					{isEditingTitle ? (
 						<input
@@ -196,9 +190,7 @@ export default function TicketDetailPanel() {
 					)}
 				</div>
 
-				{/* Properties Grid */}
 				<div className="grid grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 font-mono-ui text-xs">
-					{/* Status */}
 					<div>
 						<label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
 							Status
@@ -216,7 +208,6 @@ export default function TicketDetailPanel() {
 						</select>
 					</div>
 
-					{/* Priority */}
 					<div>
 						<label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
 							Priority
@@ -234,7 +225,6 @@ export default function TicketDetailPanel() {
 						</select>
 					</div>
 
-					{/* Assignee */}
 					<div>
 						<label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
 							Assignee
@@ -255,7 +245,6 @@ export default function TicketDetailPanel() {
 						</select>
 					</div>
 
-					{/* Sprint */}
 					<div>
 						<label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
 							Sprint
@@ -276,7 +265,6 @@ export default function TicketDetailPanel() {
 						</select>
 					</div>
 
-					{/* Story Points */}
 					<div>
 						<label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
 							Story Points (Effort)
@@ -295,7 +283,6 @@ export default function TicketDetailPanel() {
 						/>
 					</div>
 
-					{/* Due Date */}
 					<div>
 						<label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
 							Due Date
@@ -315,7 +302,6 @@ export default function TicketDetailPanel() {
 					</div>
 				</div>
 
-				{/* Description Section */}
 				<div>
 					<label className="display text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2">
 						Description
@@ -355,7 +341,6 @@ export default function TicketDetailPanel() {
 					)}
 				</div>
 
-				{/* Subtasks Checklist */}
 				<div className="border-t border-slate-100 dark:border-slate-800 pt-4">
 					<div className="flex items-center justify-between mb-3">
 						<label className="display text-xs font-bold text-slate-400 uppercase tracking-wider">
@@ -398,7 +383,6 @@ export default function TicketDetailPanel() {
 							</div>
 						))}
 
-						{/* Add Subtask Form */}
 						<form onSubmit={handleAddSubtaskSubmit} className="flex gap-2 mt-2">
 							<input
 								type="text"
@@ -418,7 +402,6 @@ export default function TicketDetailPanel() {
 					</div>
 				</div>
 
-				{/* Task Dependencies (Blocks / Blocked by) */}
 				<div className="border-t border-slate-100 dark:border-slate-800 pt-4">
 					<label className="display text-xs font-bold text-slate-400 uppercase tracking-wider block mb-3">
 						Task Dependencies
@@ -449,7 +432,6 @@ export default function TicketDetailPanel() {
 							</div>
 						))}
 
-						{/* Add Dependency */}
 						{otherTasks.length > 0 && (
 							<form
 								onSubmit={handleAddDependencySubmit}
@@ -489,7 +471,6 @@ export default function TicketDetailPanel() {
 					</div>
 				</div>
 
-				{/* Comments & Mentions Section */}
 				<div className="border-t border-slate-100 dark:border-slate-800 pt-4">
 					<label className="display text-xs font-bold text-slate-400 uppercase tracking-wider block mb-3">
 						Comments ({commentsList.length})
@@ -526,7 +507,6 @@ export default function TicketDetailPanel() {
 							))
 						)}
 
-						{/* Comment Box */}
 						<form onSubmit={handleSendComment} className="flex gap-2 pt-2">
 							<input
 								type="text"

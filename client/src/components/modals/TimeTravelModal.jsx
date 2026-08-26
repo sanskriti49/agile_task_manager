@@ -31,7 +31,6 @@ export default function TimeTravelModal() {
 			setStepIndex(curr);
 		}, 1500);
 
-		// Save interval cleanup via window state reference
 		window._timeTravelInterval = interval;
 	};
 
@@ -76,7 +75,6 @@ export default function TimeTravelModal() {
 					</button>
 				</div>
 
-				{/* Current Replay Snapshot Card */}
 				<div className="my-6 rounded-xl border border-teal-200 bg-teal-50/60 p-4">
 					<div className="flex items-center justify-between font-mono-ui text-xs text-teal-800 mb-2">
 						<span className="font-semibold uppercase tracking-wider flex items-center gap-1.5">
@@ -106,7 +104,6 @@ export default function TimeTravelModal() {
 					</div>
 				</div>
 
-				{/* Timeline Range Scrubber */}
 				<div className="space-y-3">
 					<div className="flex items-center justify-between text-xs font-mono-ui font-semibold text-stone-600">
 						<span>Latest Event</span>
@@ -122,7 +119,6 @@ export default function TimeTravelModal() {
 					/>
 				</div>
 
-				{/* Playback Controllers */}
 				<div className="mt-6 flex items-center justify-between pt-4 border-t border-stone-100">
 					<div className="flex items-center gap-2">
 						<button

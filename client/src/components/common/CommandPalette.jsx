@@ -42,7 +42,6 @@ export default function CommandPalette() {
 	const [selectedIndex, setSelectedIndex] = useState(0);
 	const inputRef = useRef(null);
 
-	// Debounced search
 	useEffect(() => {
 		const timer = setTimeout(() => {
 			if (query.trim().length >= 2) {
@@ -52,7 +51,6 @@ export default function CommandPalette() {
 		return () => clearTimeout(timer);
 	}, [query, searchGlobal]);
 
-	// Global Keyboard listener for Ctrl+K / Cmd+K and Esc
 	useEffect(() => {
 		const handleKeyDown = (e) => {
 			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -177,7 +175,6 @@ export default function CommandPalette() {
 		},
 	];
 
-	// Filtered items based on query
 	let filteredItems = [];
 
 	if (query.trim().length >= 2) {
@@ -239,7 +236,6 @@ export default function CommandPalette() {
 				className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col"
 				style={{ animation: "cardIn 0.18s cubic-bezier(0.16,1,0.3,1)" }}
 			>
-				{/* Search Bar */}
 				<div className="flex items-center px-4 py-3.5 border-b border-slate-100 dark:border-slate-800 gap-3">
 					<Search className="h-4 w-4 text-slate-400 dark:text-slate-500 shrink-0" />
 					<input
@@ -258,7 +254,6 @@ export default function CommandPalette() {
 					</kbd>
 				</div>
 
-				{/* Results List */}
 				<div className="max-h-96 overflow-y-auto p-2 divide-y divide-slate-100/50 dark:divide-slate-800/40">
 					{filteredItems.length === 0 ? (
 						<div className="py-12 text-center text-xs text-slate-400 font-mono-ui">

@@ -63,7 +63,6 @@ export default function Sidebar() {
 				isExpanded ? "w-64 px-3" : "w-16 items-center px-0"
 			}`}
 		>
-			{/* Brand Header */}
 			<div
 				className={`mb-3 flex items-center ${
 					isExpanded ? "justify-between px-1" : "flex-col gap-2"
@@ -92,7 +91,6 @@ export default function Sidebar() {
 				</button>
 			</div>
 
-			{/* New Workspace Trigger CTA */}
 			<button
 				type="button"
 				onClick={() => setIsCreateWorkspaceModalOpen(true)}
@@ -114,7 +112,6 @@ export default function Sidebar() {
 				className={`h-px bg-slate-800/80 ${isExpanded ? "w-full" : "w-8"}`}
 			/>
 
-			{/* Main Global Navigation */}
 			<nav
 				className={`display flex flex-col gap-1 ${isExpanded ? "w-full" : "items-center"}`}
 			>
@@ -147,7 +144,6 @@ export default function Sidebar() {
 				</Link>
 			</nav>
 
-			{/* Active Project Navigation (if inside a project) */}
 			{currentWorkspaceId && (
 				<>
 					<div
@@ -225,7 +221,6 @@ export default function Sidebar() {
 				className={`h-px bg-slate-800/80 my-1 ${isExpanded ? "w-full" : "w-8"}`}
 			/>
 
-			{/* Workspaces Scrollable List */}
 			<div
 				className={`flex-1 overflow-y-auto ${
 					isExpanded ? "w-full" : "flex flex-col items-center gap-1"
@@ -268,7 +263,6 @@ export default function Sidebar() {
 				})}
 			</div>
 
-			{/* Tools Quick Triggers */}
 			<div
 				className={`flex flex-col gap-1 ${isExpanded ? "w-full" : "items-center"}`}
 			>
@@ -291,7 +285,6 @@ export default function Sidebar() {
 					) : null}
 				</button>
 
-				{/* Shortcuts Trigger */}
 				<button
 					type="button"
 					onClick={() => setIsShortcutsOpen(true)}
@@ -312,7 +305,6 @@ export default function Sidebar() {
 				</button>
 			</div>
 
-			{/* Footer: User Profile Badge & Logout */}
 			<div
 				className={`onest mt-auto flex flex-col gap-1 ${isExpanded ? "w-full" : "items-center"}`}
 			>

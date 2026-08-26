@@ -6,10 +6,8 @@ const { asyncHandler } = require("../middleware/errorHandler");
 
 router.use(authenticate);
 
-// Personal My Work view
 router.get("/my-work", asyncHandler(analyticsController.getMyWork));
 
-// Project Dashboard analytics
 router.get(
 	"/projects/:projectId/analytics",
 	requireProjectMember,

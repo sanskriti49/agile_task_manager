@@ -4,7 +4,7 @@ import { persist } from "zustand/middleware";
 export const useThemeStore = create(
 	persist(
 		(set, get) => ({
-			theme: "light", // 'light' | 'dark'
+			theme: "light",
 
 			toggleTheme: () => {
 				const nextTheme = get().theme === "light" ? "dark" : "light";

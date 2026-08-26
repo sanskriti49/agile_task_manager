@@ -83,7 +83,6 @@ export default function ProjectDashboardPage() {
 	return (
 		<div className="w-full bg-slate-50 dark:bg-slate-950 min-h-full text-slate-900 dark:text-slate-100">
 			<main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-				{/* Top Bar Navigation & Actions */}
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200/80 dark:border-slate-800">
 					<div>
 						<Link
@@ -117,9 +116,7 @@ export default function ProjectDashboardPage() {
 					</div>
 				</div>
 
-				{/* Primary Executive KPI Cards */}
 				<div className="grid grid-cols-2 lg:grid-cols-4 gap-4 my-6 font-mono-ui">
-					{/* 1. Total Tasks Breakdown */}
 					<div className="onest bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
 						<div className="flex items-center justify-between text-indigo-600 dark:text-indigo-400 mb-2">
 							<span className="text-xs font-bold uppercase tracking-wider">
@@ -142,7 +139,6 @@ export default function ProjectDashboardPage() {
 						</div>
 					</div>
 
-					{/* 2. Completion Rate */}
 					<div className="onest bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
 						<div className="flex items-center justify-between text-teal-600 dark:text-teal-400 mb-2">
 							<span className="text-xs font-bold uppercase tracking-wider">
@@ -166,7 +162,6 @@ export default function ProjectDashboardPage() {
 						</div>
 					</div>
 
-					{/* 3. Sprint Progress */}
 					<div className="onest bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
 						<div className="flex items-center justify-between text-amber-500 mb-2">
 							<span className="text-xs font-bold uppercase tracking-wider">
@@ -190,7 +185,6 @@ export default function ProjectDashboardPage() {
 						</div>
 					</div>
 
-					{/* 4. Average Completion Time */}
 					<div className="onest bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
 						<div className="flex items-center justify-between text-sky-600 dark:text-sky-400 mb-2">
 							<span className="text-xs font-bold uppercase tracking-wider">
@@ -209,7 +203,6 @@ export default function ProjectDashboardPage() {
 					</div>
 				</div>
 
-				{/* WORKFLOW BOTTLENECK & FLOW STAGE ANALYSIS */}
 				<section className="mb-8 font-mono-ui">
 					<div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-2xs">
 						<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
@@ -237,7 +230,6 @@ export default function ProjectDashboardPage() {
 							</button>
 						</div>
 
-						{/* Bottleneck Concept Explainer Drawer/Box */}
 						{showBottleneckInfo && (
 							<div className="mt-4 p-4 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-900/60 text-xs text-slate-700 dark:text-slate-300 transition-all">
 								<h4 className="font-bold text-teal-800 dark:text-teal-300 mb-1 flex items-center gap-1.5">
@@ -249,7 +241,6 @@ export default function ProjectDashboardPage() {
 							</div>
 						)}
 
-						{/* Workflow Stages Pipeline Visualizer */}
 						<div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
 							{[
 								{
@@ -326,7 +317,6 @@ export default function ProjectDashboardPage() {
 							))}
 						</div>
 
-						{/* Bottleneck Diagnostic Banner */}
 						{identifiedBottleneck ? (
 							<div className="mt-5 p-4 rounded-xl border border-amber-300 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/20 text-xs">
 								<div className="flex items-start gap-3">
@@ -363,9 +353,7 @@ export default function ProjectDashboardPage() {
 					</div>
 				</section>
 
-				{/* 2x2 Analytics & Velocity Charts Grid */}
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6 font-mono-ui">
-					{/* Chart 1: Tasks Completed Over Time (Velocity & Daily Output) */}
 					<div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
 						<div className="flex items-center justify-between mb-4">
 							<div className="flex items-center gap-2">
@@ -409,7 +397,6 @@ export default function ProjectDashboardPage() {
 													{d.day_name || d.date.slice(5)}
 												</span>
 
-												{/* Hover Tooltip */}
 												<div className="pointer-events-none absolute -top-9 hidden group-hover:block bg-slate-900 text-white text-[10px] py-1 px-2 rounded font-bold shadow-lg z-20 whitespace-nowrap">
 													{d.count} task(s) on {d.date} ({d.day_name || "Day"})
 												</div>
@@ -425,7 +412,6 @@ export default function ProjectDashboardPage() {
 						)}
 					</div>
 
-					{/* Chart 2: Tasks by Status Distribution */}
 					<div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
 						<div className="flex items-center justify-between mb-4">
 							<div className="flex items-center gap-2">
@@ -473,7 +459,6 @@ export default function ProjectDashboardPage() {
 						</div>
 					</div>
 
-					{/* Chart 3: Tasks by Priority */}
 					<div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
 						<div className="flex items-center justify-between mb-4">
 							<div className="flex items-center gap-2">
@@ -524,7 +509,6 @@ export default function ProjectDashboardPage() {
 						</div>
 					</div>
 
-					{/* Chart 4: Team Workload Distribution */}
 					<div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
 						<div className="flex items-center justify-between mb-4">
 							<div className="flex items-center gap-2">

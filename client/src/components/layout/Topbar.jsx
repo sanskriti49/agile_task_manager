@@ -81,7 +81,6 @@ export default function Topbar({
 
 	return (
 		<header className="sticky top-0 z-30 flex h-16 w-full shrink-0 items-center justify-between border-b border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 px-4 backdrop-blur-xl transition-all md:px-6">
-			{/* Left: Breadcrumb & Editable Workspace Title */}
 			<div className="flex items-center gap-2 min-w-0">
 				<Link
 					to="/dashboard"
@@ -125,9 +124,7 @@ export default function Topbar({
 				)}
 			</div>
 
-			{/* Right: Search, Sprint & Priority Filters, Presence, Notifications, Dark Mode */}
 			<div className="flex items-center gap-2 sm:gap-3">
-				{/* Search Input & Command Palette Trigger */}
 				<div className="relative hidden md:block">
 					<Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
 					<input
@@ -156,7 +153,6 @@ export default function Topbar({
 					)}
 				</div>
 
-				{/* Priority Tabs */}
 				<div className="hidden lg:flex items-center rounded-xl bg-slate-100/80 dark:bg-slate-800/80 p-1 display text-xs">
 					{[
 						{ id: "all", label: "All" },
@@ -182,7 +178,6 @@ export default function Topbar({
 					))}
 				</div>
 
-				{/* Assignee Filter Dropdown */}
 				{members.length > 0 && (
 					<div className="hidden xl:flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 px-2 py-1 font-mono-ui text-xs">
 						<Users className="h-3 w-3 text-slate-400" />
@@ -201,7 +196,6 @@ export default function Topbar({
 					</div>
 				)}
 
-				{/* Sprint Filter */}
 				{sprints.length > 0 && (
 					<div className="hidden sm:flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 px-2 py-1 font-mono-ui text-xs">
 						<Flame className="h-3 w-3 text-amber-500" />
@@ -222,7 +216,6 @@ export default function Topbar({
 					</div>
 				)}
 
-				{/* Clear Filters Action */}
 				{filtersActive && (
 					<button
 						type="button"
@@ -235,13 +228,10 @@ export default function Topbar({
 
 				<div className="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5 hidden sm:block" />
 
-				{/* Live Collaborator Presence Indicator */}
 				<CollaboratorPresence />
 
-				{/* In-App Notifications Bell */}
 				<NotificationBell />
 
-				{/* Workspace Settings Link */}
 				{workspaceId && (
 					<Link
 						to={`/workspace/${workspaceId}/settings`}
@@ -252,7 +242,6 @@ export default function Topbar({
 					</Link>
 				)}
 
-				{/* Dark Mode Toggle */}
 				<button
 					type="button"
 					onClick={toggleTheme}

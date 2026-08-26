@@ -21,7 +21,6 @@ const safeJson = async (res) => {
 };
 
 export const useWorkspaceStore = create((set, get) => ({
-	// Workspaces & Board
 	workspaces: [],
 	currentWorkspace: null,
 	tickets: [],
@@ -29,33 +28,27 @@ export const useWorkspaceStore = create((set, get) => ({
 	loading: false,
 	error: null,
 
-	// Sprints
 	sprints: [],
 	activeSprint: null,
 	burndownData: null,
 	sprintsLoading: false,
 
-	// Analytics & My Work
 	projectAnalytics: null,
 	analyticsLoading: false,
 	myWorkData: null,
 	myWorkLoading: false,
 
-	// Notifications
 	notifications: [],
 	unreadCount: 0,
 	notificationsOpen: false,
 	setNotificationsOpen: (open) => set({ notificationsOpen: open }),
 
-	// Real-time Collaborator Presence
 	onlineCollaborators: [],
 	setOnlineCollaborators: (collaborators) => set({ onlineCollaborators: collaborators || [] }),
 
-	// Global Search
 	searchResults: { projects: [], tasks: [], comments: [], members: [] },
 	isSearching: false,
 
-	// Modals & Panels Global State
 	isCreateWorkspaceModalOpen: false,
 	setIsCreateWorkspaceModalOpen: (isOpen) => set({ isCreateWorkspaceModalOpen: isOpen }),
 
@@ -89,9 +82,6 @@ export const useWorkspaceStore = create((set, get) => ({
 	newTicketCol: null,
 	setNewTicketCol: (colId) => set({ newTicketCol: colId }),
 
-	/* ------------------------------------------------------------------ */
-	/* 1. FETCH ALL WORKSPACES                                            */
-	/* ------------------------------------------------------------------ */
 	fetchWorkspaces: async () => {
 		set({ loading: true, error: null });
 		try {
@@ -119,9 +109,6 @@ export const useWorkspaceStore = create((set, get) => ({
 		}
 	},
 
-	/* ------------------------------------------------------------------ */
-	/* 2. FETCH SINGLE WORKSPACE + BOARD DATA                             */
-	/* ------------------------------------------------------------------ */
 	fetchWorkspaceById: async (projectId) => {
 		set({ loading: true, error: null });
 		try {
@@ -147,9 +134,6 @@ export const useWorkspaceStore = create((set, get) => ({
 		}
 	},
 
-	/* ------------------------------------------------------------------ */
-	/* 3. CREATE & UPDATE WORKSPACE                                       */
-	/* ------------------------------------------------------------------ */
 	createWorkspace: async ({ workspaceName, description }) => {
 		try {
 			const res = await fetch(`${API_BASE}/projects`, {
@@ -308,9 +292,6 @@ export const useWorkspaceStore = create((set, get) => ({
 		}
 	},
 
-	/* ------------------------------------------------------------------ */
-	/* 4. SPRINT MANAGEMENT                                               */
-	/* ------------------------------------------------------------------ */
 	fetchSprints: async (projectId) => {
 		set({ sprintsLoading: true });
 		try {
@@ -401,9 +382,6 @@ export const useWorkspaceStore = create((set, get) => ({
 		}
 	},
 
-	/* ------------------------------------------------------------------ */
-	/* 5. TASK OPERATIONS                                                 */
-	/* ------------------------------------------------------------------ */
 	createTicket: async (ticketData) => {
 		const currWs = get().currentWorkspace;
 		if (!currWs) return;
@@ -449,7 +427,6 @@ export const useWorkspaceStore = create((set, get) => ({
 
 			toast.success("Task updated");
 
-			// Update in state
 			set((state) => {
 				const updateList = (list) =>
 					(list || []).map((t) => (t.id === taskId ? { ...t, ...data } : t));
@@ -556,9 +533,6 @@ export const useWorkspaceStore = create((set, get) => ({
 		}
 	},
 
-	/* ------------------------------------------------------------------ */
-	/* 6. SUBTASKS                                                        */
-	/* ------------------------------------------------------------------ */
 	addSubtask: async (taskId, title) => {
 		try {
 			const res = await fetch(`${API_BASE}/tickets/${taskId}/subtasks`, {
@@ -629,9 +603,6 @@ export const useWorkspaceStore = create((set, get) => ({
 		}
 	},
 
-	/* ------------------------------------------------------------------ */
-	/* 7. DEPENDENCIES                                                    */
-	/* ------------------------------------------------------------------ */
 	addDependency: async (taskId, dependsOnTaskId, dependencyType = "blocks") => {
 		try {
 			const res = await fetch(`${API_BASE}/tickets/${taskId}/dependencies`, {
@@ -683,9 +654,6 @@ export const useWorkspaceStore = create((set, get) => ({
 		}
 	},
 
-	/* ------------------------------------------------------------------ */
-	/* 8. NOTIFICATIONS                                                   */
-	/* ------------------------------------------------------------------ */
 	fetchNotifications: async () => {
 		try {
 			const res = await fetch(`${API_BASE}/notifications`, {
@@ -736,9 +704,6 @@ export const useWorkspaceStore = create((set, get) => ({
 		}
 	},
 
-	/* ------------------------------------------------------------------ */
-	/* 9. ANALYTICS & MY WORK                                             */
-	/* ------------------------------------------------------------------ */
 	fetchProjectAnalytics: async (projectId) => {
 		set({ analyticsLoading: true });
 		try {
@@ -775,9 +740,6 @@ export const useWorkspaceStore = create((set, get) => ({
 		}
 	},
 
-	/* ------------------------------------------------------------------ */
-	/* 10. GLOBAL SEARCH                                                  */
-	/* ------------------------------------------------------------------ */
 	searchGlobal: async (query) => {
 		if (!query || query.trim().length < 2) {
 			set({ searchResults: { projects: [], tasks: [], comments: [], members: [] } });
@@ -799,9 +761,6 @@ export const useWorkspaceStore = create((set, get) => ({
 		}
 	},
 
-	/* ------------------------------------------------------------------ */
-	/* 11. ACTIVITY LOGS                                                  */
-	/* ------------------------------------------------------------------ */
 	fetchActivityLogs: async (projectId, page = 1) => {
 		try {
 			const res = await fetch(`${API_BASE}/activity-logs/${projectId}?page=${page}&limit=30`, {

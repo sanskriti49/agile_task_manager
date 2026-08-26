@@ -14,12 +14,10 @@ export default function AuthShell({ children, panel }) {
         @media (prefers-reduced-motion: reduce) { .sy-root * { transition: none !important; animation: none !important; } }
       `}</style>
 
-			{/* Left brand side (desktop only) */}
 			<aside className="hidden w-[46%] xl:w-[42%] lg:block">
 				<div className="h-full">{panel}</div>
 			</aside>
 
-			{/* Right form side */}
 			<main className="relative flex flex-1 items-center justify-center px-5 py-10 sm:px-8">
 				<div className="absolute inset-0 dot-grid opacity-[0.5] pointer-events-none" />
 				<div className="absolute inset-0 bg-gradient-to-b from-white via-white/70 to-stone-50 pointer-events-none" />

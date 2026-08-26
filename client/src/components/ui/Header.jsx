@@ -16,7 +16,6 @@ export default function Header({ search, setSearch }) {
 					</span>
 				</div>
 
-				{/* Functional Search Bar */}
 				<div className="hidden items-center gap-2 rounded-lg bg-slate-100 px-3 py-1.5 text-sm text-slate-400 ring-1 ring-slate-200/70 transition-colors focus-within:bg-white focus-within:ring-teal-400 md:flex">
 					<Search className="h-3.5 w-3.5" />
 					<input

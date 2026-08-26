@@ -44,25 +44,21 @@ export default function Board() {
 	);
 	const setNewTicketCol = useWorkspaceStore((state) => state.setNewTicketCol);
 
-	// Advanced Multi-Filtering States
 	const [searchQuery, setSearchQuery] = useState("");
 	const [priorityFilter, setPriorityFilter] = useState("all");
 	const [assigneeFilter, setAssigneeFilter] = useState("all");
 	const [sprintFilter, setSprintFilter] = useState("all");
 	const [statusFilter, setStatusFilter] = useState("all");
 
-	// 1. Fetch Board Data
 	useEffect(() => {
 		if (workspaceId) {
 			fetchWorkspaceById(workspaceId);
 		}
 	}, [workspaceId, fetchWorkspaceById]);
 
-	// 2. Real-Time Collaboration & Presence Sync
 	useEffect(() => {
 		if (!workspaceId) return;
 
-		// Join workspace room with presence payload
 		socket.emit("join_workspace", {
 			workspaceId,
 			user: {
@@ -72,14 +68,12 @@ export default function Board() {
 			},
 		});
 
-		// Listen to presence updates
 		socket.on("presence_update", (data) => {
 			if (data.workspaceId === workspaceId) {
 				setOnlineCollaborators(data.collaborators);
 			}
 		});
 
-		// Listen to board updates
 		socket.on("ticket_moved", () => {
 			fetchWorkspaceById(workspaceId);
 		});
@@ -111,7 +105,6 @@ export default function Board() {
 		};
 	}, [workspaceId, user, fetchWorkspaceById, setOnlineCollaborators]);
 
-	// 3. Drag End with Optimistic Rollback
 	const onDragEnd = async (result) => {
 		const { destination, source, draggableId } = result;
 
@@ -126,7 +119,6 @@ export default function Board() {
 		const toStatus = destination.droppableId;
 		const originalWorkspace = currentWorkspace;
 
-		// Optimistic UI update
 		useWorkspaceStore.setState((state) => {
 			if (!state.currentWorkspace) return state;
 			const updatedTasks = state.currentWorkspace.tasks.map((task) =>
@@ -142,7 +134,6 @@ export default function Board() {
 			};
 		});
 
-		// Persist update
 		try {
 			const res = await fetch(`${API_BASE}/tickets/${draggableId}/move`, {
 				method: "PATCH",
@@ -171,7 +162,6 @@ export default function Board() {
 
 	const rawTasks = currentWorkspace?.tasks || [];
 
-	// Advanced Multi-Filtering
 	const filteredTasks = useMemo(() => {
 		return rawTasks.filter((t) => {
 			const matchesQuery = searchQuery
@@ -231,7 +221,6 @@ export default function Board() {
 
 	return (
 		<div className="flex flex-col h-full w-full min-h-0 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-hidden">
-			{/* Render Topbar with Filters & Search */}
 			<Topbar
 				searchQuery={searchQuery}
 				setSearchQuery={setSearchQuery}
@@ -243,10 +232,8 @@ export default function Board() {
 				setSprintFilter={setSprintFilter}
 			/>
 
-			{/* Sub-header Bar (Active Sprint, WIP Limits Config, Quick Actions) */}
 			<div className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 bg-white/60 dark:bg-slate-900/60 border-b border-slate-200/80 dark:border-slate-800 backdrop-blur-md font-mono-ui text-xs">
 				<div className="flex items-center gap-3">
-					{/* Active Sprint Indicator */}
 					{activeSprint ? (
 						<Link
 							to={`/workspace/${workspaceId}/sprints`}
@@ -300,7 +287,6 @@ export default function Board() {
 				</div>
 			</div>
 
-			{/* Kanban Columns */}
 			<DragDropContext onDragEnd={onDragEnd}>
 				<div className="flex gap-4 p-6 flex-1 min-w-max overflow-x-auto">
 					{COLUMNS.map((col) => {

@@ -49,7 +49,6 @@ export default function Hero({
 				onMouseMove={handleMouseMove}
 				className="relative pt-12 pb-20 sm:pt-20 sm:pb-28 overflow-hidden bg-[#070b14] text-white"
 			>
-				{/* Dynamic Mouse Glow */}
 				<div
 					className="absolute inset-0 pointer-events-none transition-opacity duration-300"
 					style={{

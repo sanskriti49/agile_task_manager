@@ -13,16 +13,10 @@ import { useLayoutEffect } from "react";
 import { useRef } from "react";
 import gsap from "gsap";
 
-/**
- * FLUX — Modern Legal Modal Component
- *
- * Provides instant in-context preview of Terms of Service & Privacy Policy
- * without forcing the user to leave the Login / Sign In flow.
- */
 export default function LegalModal({
 	isOpen = false,
 	onClose,
-	initialTab = "terms", // "terms" | "privacy"
+	initialTab = "terms",
 }) {
 	const [activeTab, setActiveTab] = useState(initialTab);
 	const [isRendered, setIsRendered] = useState(isOpen);
@@ -52,7 +46,6 @@ export default function LegalModal({
 		};
 	}, [isOpen, onClose]);
 
-	// 🎭 GSAP Entrance Timeline
 	useLayoutEffect(() => {
 		if (!isRendered) return;
 		const ctx = gsap.context(() => {
@@ -86,7 +79,6 @@ export default function LegalModal({
 		});
 		return () => ctx.revert();
 	}, [isOpen, isRendered]);
-	// 🚪 GSAP Smooth Close
 	const handleClose = () => {
 		gsap
 			.timeline({
@@ -114,7 +106,6 @@ export default function LegalModal({
 				"-=0.15",
 			);
 	};
-	// 🔄 GSAP Tab Cross-Fade
 	const handleTabSwitch = (newTab) => {
 		if (newTab === activeTab || !contentRef.current) return;
 		gsap.to(contentRef.current, {
@@ -142,19 +133,16 @@ export default function LegalModal({
 
 	return (
 		<div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-10 selection:bg-teal-500/30">
-			{/* Backdrop overlay */}
 			<div
 				ref={backdropRef}
 				className="fixed inset-0 bg-slate-950/80 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
 				onClick={handleClose}
 			/>
 
-			{/* Modal Dialog Content */}
 			<div
 				ref={cardRef}
 				className="relative w-full max-w-4xl max-h-[88vh] flex flex-col rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl shadow-teal-500/10 text-slate-200 overflow-hidden animate-in zoom-in-95 duration-200 z-10"
 			>
-				{/* Modal Header */}
 				<div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90 backdrop-blur">
 					<div className="flex items-center gap-3">
 						<Logo to={false} showText={true} className="w-6 h-6" />
@@ -183,7 +171,6 @@ export default function LegalModal({
 					</div>
 				</div>
 
-				{/* Tab Controls & Search Bar */}
 				<div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-6 py-3 border-b border-slate-800/80 bg-slate-950/40">
 					<div className="flex items-center gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800/80">
 						<button
@@ -211,7 +198,6 @@ export default function LegalModal({
 						</button>
 					</div>
 
-					{/* Quick Search */}
 					<div ref={contentRef} className="relative flex-1 max-w-xs">
 						<Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
 						<input
@@ -224,7 +210,6 @@ export default function LegalModal({
 					</div>
 				</div>
 
-				{/* Modal Scrollable Body */}
 				<div className="flex-1 overflow-y-auto px-6 py-6 sm:px-8 space-y-6 text-slate-300 text-sm leading-relaxed scrollbar-thin scrollbar-thumb-slate-800">
 					<div className="flex items-center justify-between pb-3 border-b border-slate-800/60">
 						<div>
@@ -243,7 +228,6 @@ export default function LegalModal({
 						</span>
 					</div>
 
-					{/* DOCUMENT CONTENT */}
 					{activeTab === "terms" ? (
 						<div className="space-y-5 text-slate-300">
 							<section>
@@ -400,7 +384,6 @@ export default function LegalModal({
 					)}
 				</div>
 
-				{/* Modal Footer Actions */}
 				<div className="flex items-center justify-between px-6 py-4 border-t border-slate-800 bg-slate-950/80 backdrop-blur text-xs">
 					<div className="flex items-center gap-2 text-slate-400">
 						<ShieldCheck className="w-4 h-4 text-emerald-400" />

@@ -8,7 +8,6 @@ export const useAuthStore = create(
 			token: null,
 			isAuthenticated: false,
 
-			// Single method used by both Google Login and Standard Email Login
 			setAuth: (user, token) => {
 				set({
 					user,
@@ -17,7 +16,6 @@ export const useAuthStore = create(
 				});
 			},
 
-			// Clears auth state and local storage on logout
 			logout: () => {
 				set({
 					user: null,
@@ -27,7 +25,7 @@ export const useAuthStore = create(
 			},
 		}),
 		{
-			name: "auth-storage", // Key used in localStorage to persist auth on page refresh
+			name: "auth-storage",
 		},
 	),
 );

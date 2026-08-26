@@ -30,7 +30,7 @@ export default function MyWorkPage() {
 	);
 	const setNewTicketCol = useWorkspaceStore((state) => state.setNewTicketCol);
 
-	const [statusTab, setStatusTab] = useState("all"); // 'all' | 'due-today' | 'overdue' | 'inprogress' | 'completed'
+	const [statusTab, setStatusTab] = useState("all");
 	const [priorityFilter, setPriorityFilter] = useState("all");
 	const [projectFilter, setProjectFilter] = useState("all");
 
@@ -48,7 +48,6 @@ export default function MyWorkPage() {
 		completionRate: 0,
 	};
 
-	// Unique projects list for filter
 	const projectsList = useMemo(() => {
 		const map = new Map();
 		allTasks.forEach((t) => {
@@ -66,7 +65,6 @@ export default function MyWorkPage() {
 		return "";
 	};
 
-	// Filter tasks
 	const filteredTasks = useMemo(() => {
 		const now = new Date();
 		const todayStr = now.toISOString().split("T")[0];
@@ -74,7 +72,6 @@ export default function MyWorkPage() {
 		return allTasks.filter((t) => {
 			const dueDay = getDueDayStr(t.due_date);
 
-			// Tab filtering
 			if (statusTab === "due-today") {
 				if (t.status === "done" || !dueDay || dueDay !== todayStr) return false;
 			} else if (statusTab === "overdue") {
@@ -92,7 +89,6 @@ export default function MyWorkPage() {
 				if (t.status !== "done") return false;
 			}
 
-			// Priority filter
 			if (
 				priorityFilter !== "all" &&
 				t.priority?.toLowerCase() !== priorityFilter
@@ -100,7 +96,6 @@ export default function MyWorkPage() {
 				return false;
 			}
 
-			// Project filter
 			if (projectFilter !== "all" && t.project_id !== projectFilter) {
 				return false;
 			}
@@ -109,7 +104,6 @@ export default function MyWorkPage() {
 		});
 	}, [allTasks, statusTab, priorityFilter, projectFilter]);
 
-	// Group filtered tasks by project
 	const groupedByProject = useMemo(() => {
 		const map = {};
 		filteredTasks.forEach((t) => {
@@ -145,7 +139,6 @@ export default function MyWorkPage() {
 	return (
 		<div className="w-full bg-slate-50 dark:bg-slate-950 min-h-full text-slate-900 dark:text-slate-100">
 			<main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-				{/* Top Header */}
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200/80 dark:border-slate-800">
 					<div>
 						<div className="flex items-center gap-2 text-teal-600 dark:text-teal-400  text-xs font-semibold uppercase tracking-wider">
@@ -169,7 +162,6 @@ export default function MyWorkPage() {
 					</button>
 				</div>
 
-				{/* KPI Cards Strip */}
 				<div className="work-sans grid grid-cols-2 sm:grid-cols-5 gap-3 my-6">
 					<div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
 						<div className="flex items-center justify-between text-slate-400 mb-1">
@@ -232,9 +224,7 @@ export default function MyWorkPage() {
 					</div>
 				</div>
 
-				{/* Filters & Tabs */}
 				<div className="onest flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 mb-6 ">
-					{/* Status Tabs */}
 					<div className="flex items-center gap-1 overflow-x-auto w-full sm:w-auto">
 						{[
 							{ id: "all", label: "All Tasks", count: stats.totalAssigned },
@@ -281,9 +271,7 @@ export default function MyWorkPage() {
 						))}
 					</div>
 
-					{/* Secondary Filters */}
 					<div className="flex items-center gap-2 self-end sm:self-auto text-xs">
-						{/* Priority Filter */}
 						<select
 							value={priorityFilter}
 							onChange={(e) => setPriorityFilter(e.target.value)}
@@ -295,7 +283,6 @@ export default function MyWorkPage() {
 							<option value="low">Low Priority</option>
 						</select>
 
-						{/* Project Filter */}
 						<select
 							value={projectFilter}
 							onChange={(e) => setProjectFilter(e.target.value)}
@@ -311,7 +298,6 @@ export default function MyWorkPage() {
 					</div>
 				</div>
 
-				{/* Task List Grouped by Project */}
 				{groupedByProject.length === 0 ? (
 					<div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-12 text-center">
 						<CheckSquare className="h-10 w-10 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
@@ -329,7 +315,6 @@ export default function MyWorkPage() {
 								key={group.id}
 								className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-2xs"
 							>
-								{/* Project Header */}
 								<div className="flex items-center justify-between px-5 py-3.5 bg-slate-50/70 dark:bg-slate-950/40 border-b border-slate-100 dark:border-slate-800">
 									<div className="flex items-center gap-2">
 										<FolderKanban className="h-4 w-4 text-teal-600 dark:text-teal-400" />
@@ -353,7 +338,6 @@ export default function MyWorkPage() {
 									</Link>
 								</div>
 
-								{/* Tasks Table */}
 								<div className="work-sans divide-y divide-slate-100 dark:divide-slate-800/60">
 									{group.tasks.map((task) => {
 										const isDone = task.status === "done";
@@ -375,7 +359,6 @@ export default function MyWorkPage() {
 												}`}
 											>
 												<div className="flex items-center gap-3 min-w-0 flex-1 pr-4">
-													{/* Checkbox toggle */}
 													<button
 														type="button"
 														onClick={(e) => handleToggleDone(task, e)}
@@ -411,16 +394,13 @@ export default function MyWorkPage() {
 													</div>
 												</div>
 
-												{/* Right Badges */}
 												<div className="flex items-center gap-3 shrink-0  text-xs">
-													{/* Priority */}
 													<span
 														className={`hidden sm:inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-0.5 rounded-full border ${priorityCfg.chip}`}
 													>
 														{priorityCfg.label}
 													</span>
 
-													{/* Due Date */}
 													{task.due_date && (
 														<span
 															className={`flex items-center gap-1 text-[12px] font-medium ${
@@ -437,7 +417,6 @@ export default function MyWorkPage() {
 														</span>
 													)}
 
-													{/* Status badge */}
 													<span
 														className={`text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
 															isDone

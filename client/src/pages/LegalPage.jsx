@@ -12,17 +12,10 @@ import { Link } from "react-router-dom";
 import gsap from "gsap";
 import Logo from "../components/ui/Logo";
 
-/**
- * FLUX — GSAP-Animated Dedicated Legal Page Route Component (/terms and /privacy)
- *
- * Full-page legal hub featuring GSAP cross-fade tab switching, smooth scroll jumps,
- * and clean glassmorphism dark mode aesthetic.
- */
 export default function LegalPage({ defaultTab = "terms" }) {
 	const [activeTab, setActiveTab] = useState(defaultTab);
 	const [activeSection, setActiveSection] = useState("section-1");
 
-	// GSAP Animation Refs
 	const mainContentRef = useRef(null);
 	const headerRef = useRef(null);
 
@@ -44,7 +37,6 @@ export default function LegalPage({ defaultTab = "terms" }) {
 	const currentSections =
 		activeTab === "terms" ? termsSections : privacySections;
 
-	// Initial Page Entrance Animation
 	useLayoutEffect(() => {
 		const ctx = gsap.context(() => {
 			gsap.fromTo(
@@ -62,7 +54,6 @@ export default function LegalPage({ defaultTab = "terms" }) {
 		return () => ctx.revert();
 	}, []);
 
-	// GSAP Tab Switch Cross-Fade
 	const handleTabSwitch = (newTab) => {
 		if (newTab === activeTab || !mainContentRef.current) return;
 
@@ -95,7 +86,6 @@ export default function LegalPage({ defaultTab = "terms" }) {
 
 	return (
 		<div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-teal-500/30">
-			{/* Top Header Navigation */}
 			<header
 				ref={headerRef}
 				className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-6 py-4 flex items-center justify-between"
@@ -111,7 +101,6 @@ export default function LegalPage({ defaultTab = "terms" }) {
 					<Logo to="/" showText={true} className="w-6 h-6" />
 				</div>
 
-				{/* Animated Tab Switcher */}
 				<div className="onest flex items-center p-1 bg-slate-950 rounded-xl border border-slate-800 text-xs">
 					<button
 						onClick={() => handleTabSwitch("terms")}
@@ -137,9 +126,7 @@ export default function LegalPage({ defaultTab = "terms" }) {
 				</div>
 			</header>
 
-			{/* Main Legal Content Container */}
 			<div className="onest max-w-6xl mx-auto px-6 py-12 grid grid-cols-1 lg:grid-cols-4 gap-10">
-				{/* Sticky Table of Contents Sidebar */}
 				<aside className="lg:col-span-1 hidden lg:block">
 					<div className="sticky top-24 space-y-4 p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur">
 						<h3 className="text-xs font-mono font-medium text-slate-400 uppercase tracking-wider">
@@ -174,7 +161,6 @@ export default function LegalPage({ defaultTab = "terms" }) {
 					</div>
 				</aside>
 
-				{/* Legal Text Reader Column (GSAP Target Ref) */}
 				<main ref={mainContentRef} className="lg:col-span-3 space-y-10">
 					<div className="border-b border-slate-800 pb-6">
 						<h1 className="display text-3xl sm:text-4xl font-bold text-white">
@@ -190,7 +176,6 @@ export default function LegalPage({ defaultTab = "terms" }) {
 						</p>
 					</div>
 
-					{/* DOCUMENT BODY */}
 					{activeTab === "terms" ? (
 						<div className="space-y-8 text-slate-300 leading-relaxed">
 							<section id="section-1" className="scroll-mt-28 space-y-3">

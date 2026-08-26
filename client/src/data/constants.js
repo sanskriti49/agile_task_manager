@@ -89,11 +89,6 @@ export const COLUMN_DEFAULTS = {
 	done: { label: "Done", dot: "bg-emerald-400" },
 };
 
-// const PRIORITIES = [
-// 	{ id: "low", label: "Low", level: 1, color: "text-sky-500" },
-// 	{ id: "medium", label: "Medium", level: 2, color: "text-amber-500" },
-// 	{ id: "high", label: "High", level: 3, color: "text-rose-500" },
-// ];
 
 export const PRIORITY = {
 	high: {

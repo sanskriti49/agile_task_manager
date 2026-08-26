@@ -294,7 +294,6 @@ export default function NewTicketModal() {
 				<div className="h-1 brand-gradient rounded-t-2xl shrink-0" />
 
 				<div className="p-5 pb-4">
-					{/* Column context & close button */}
 					<div className="flex items-center justify-between mb-3 font-mono-ui">
 						<div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
 							<span className={`h-2 w-2 rounded-full ${colMeta?.dot}`} />
@@ -314,7 +313,6 @@ export default function NewTicketModal() {
 						</button>
 					</div>
 
-					{/* Templates shortcut */}
 					<div className="flex items-center gap-1.5 mb-3 flex-wrap font-mono-ui">
 						{TEMPLATES.map((tpl) => {
 							const Icon = tpl.icon;
@@ -331,7 +329,6 @@ export default function NewTicketModal() {
 						})}
 					</div>
 
-					{/* Title & Description Inputs */}
 					<div className="space-y-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5 border border-slate-200/80 dark:border-slate-800 focus-within:border-teal-500 dark:focus-within:border-teal-500 focus-within:bg-white dark:focus-within:bg-slate-900 transition-all">
 						<input
 							ref={titleRef}
@@ -351,7 +348,6 @@ export default function NewTicketModal() {
 						/>
 					</div>
 
-					{/* Tags list */}
 					{tags.length > 0 && (
 						<div className="flex flex-wrap gap-1.5 mt-2 mb-1">
 							{tags.map((t) => (
@@ -372,12 +368,10 @@ export default function NewTicketModal() {
 						</div>
 					)}
 
-					{/* Meta Controls Row */}
 					<div
 						ref={popoverRef}
 						className="flex flex-wrap items-center gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-slate-800"
 					>
-						{/* Priority Popover */}
 						<div className="relative">
 							<MetaButton
 								active={openPopover === "priority"}
@@ -413,7 +407,6 @@ export default function NewTicketModal() {
 							)}
 						</div>
 
-						{/* Assignee Popover */}
 						<div className="relative">
 							<MetaButton
 								active={openPopover === "assignee"}
@@ -478,7 +471,6 @@ export default function NewTicketModal() {
 							)}
 						</div>
 
-						{/* Due Date Popover */}
 						<div className="relative">
 							<MetaButton
 								active={openPopover === "due"}
@@ -519,7 +511,6 @@ export default function NewTicketModal() {
 							)}
 						</div>
 
-						{/* Story Points Input */}
 						<div className="flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 font-mono-ui text-xs text-slate-700 dark:text-slate-200">
 							<span className="text-slate-400 text-[10px] uppercase font-bold">
 								Pts:
@@ -536,7 +527,6 @@ export default function NewTicketModal() {
 							/>
 						</div>
 
-						{/* Label / Tag Input */}
 						<div className="relative">
 							<MetaButton
 								active={openPopover === "tags"}
@@ -568,7 +558,6 @@ export default function NewTicketModal() {
 					</div>
 				</div>
 
-				{/* Modal Footer */}
 				<div className="flex items-center justify-between gap-3 px-5 py-3.5 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-800 font-mono-ui text-xs shrink-0">
 					<span className="hidden sm:flex items-center gap-1 text-[11px] text-slate-400">
 						<kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">

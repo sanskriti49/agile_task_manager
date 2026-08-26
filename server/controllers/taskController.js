@@ -1,10 +1,6 @@
 const { pool } = require("../config/db");
 const ActivityLog = require("../models/ActivityLog");
 
-/* ------------------------------------------------------------------ */
-/* 1. GET TASK DETAILS (Full Data with Subtasks, Deps, Comments)      */
-/* Endpoint: GET /api/tickets/:taskId                                 */
-/* ------------------------------------------------------------------ */
 exports.getTaskById = async (req, res) => {
 	const { taskId } = req.params;
 
@@ -31,13 +27,11 @@ exports.getTaskById = async (req, res) => {
 
 	const task = taskRes.rows[0];
 
-	// Subtasks
 	const subtasksRes = await pool.query(
 		"SELECT * FROM public.subtasks WHERE task_id = $1 ORDER BY position ASC, created_at ASC",
 		[taskId],
 	);
 
-	// Comments
 	const commentsRes = await pool.query(
 		`SELECT 
             c.*,
@@ -50,7 +44,6 @@ exports.getTaskById = async (req, res) => {
 		[taskId],
 	);
 
-	// Dependencies
 	const depsRes = await pool.query(
 		`SELECT 
             td.id,
@@ -66,7 +59,6 @@ exports.getTaskById = async (req, res) => {
 		[taskId],
 	);
 
-	// Reverse dependencies (Tasks that block this task or are blocked by this task)
 	const blockedByRes = await pool.query(
 		`SELECT 
             td.id,
@@ -91,10 +83,6 @@ exports.getTaskById = async (req, res) => {
 	});
 };
 
-/* ------------------------------------------------------------------ */
-/* 2. CREATE A NEW TASK / TICKET                                      */
-/* Endpoint: POST /api/tickets                                        */
-/* ------------------------------------------------------------------ */
 exports.createTicket = async (req, res) => {
 	const {
 		projectId,
@@ -116,7 +104,6 @@ exports.createTicket = async (req, res) => {
 			.json({ message: "Project ID and title are required" });
 	}
 
-	// 1. Generate Task Key
 	const countRes = await pool.query(
 		"SELECT COUNT(*)::INT FROM public.tasks WHERE project_id = $1",
 		[projectId],
@@ -124,10 +111,8 @@ exports.createTicket = async (req, res) => {
 	const taskNumber = (countRes.rows[0].count || 0) + 101;
 	const taskKey = `ENG-${taskNumber}`;
 
-	// Normalize tags array
 	const cleanTags = Array.isArray(tags) ? tags : typeof tags === "string" && tags.trim() ? tags.split(",").map((s) => s.trim()) : [];
 
-	// 2. Insert into PostgreSQL
 	const insertRes = await pool.query(
 		`INSERT INTO public.tasks 
             (project_id, title, description, status, priority, assigned_to, created_by, task_key, sprint_id, story_points, due_date, tags)
@@ -151,7 +136,6 @@ exports.createTicket = async (req, res) => {
 
 	const newTask = insertRes.rows[0];
 
-	// 3. Fetch creator & assignee details
 	const userRes = await pool.query(
 		"SELECT name FROM public.users WHERE id = $1",
 		[userId],
@@ -166,7 +150,6 @@ exports.createTicket = async (req, res) => {
 		);
 		assigneeDetails = assignRes.rows[0];
 
-		// If assigned to someone else, create notification
 		if (assigned_to !== userId) {
 			await pool.query(
 				`INSERT INTO public.notifications (user_id, actor_id, project_id, task_id, type, title, message)
@@ -191,7 +174,6 @@ exports.createTicket = async (req, res) => {
 		comments: [],
 	};
 
-	// 4. Log to MongoDB ActivityLog
 	await ActivityLog.create({
 		projectId,
 		taskId: newTask.id,
@@ -202,7 +184,6 @@ exports.createTicket = async (req, res) => {
 		newValue: taskWithDetails,
 	}).catch((err) => console.error("MongoDB ActivityLog Error:", err));
 
-	// 5. Emit Real-time Socket Event
 	const io = req.app.get("io");
 	if (io) {
 		io.to(projectId).emit("ticket_created", taskWithDetails);
@@ -211,10 +192,6 @@ exports.createTicket = async (req, res) => {
 	res.status(201).json(taskWithDetails);
 };
 
-/* ------------------------------------------------------------------ */
-/* 3. UPDATE TICKET DETAILS                                           */
-/* Endpoint: PATCH /api/tickets/:taskId                               */
-/* ------------------------------------------------------------------ */
 exports.updateTicket = async (req, res) => {
 	const { taskId } = req.params;
 	const userId = req.user.userId;
@@ -230,7 +207,6 @@ exports.updateTicket = async (req, res) => {
 		tags,
 	} = req.body;
 
-	// 1. Get current task
 	const currRes = await pool.query("SELECT * FROM public.tasks WHERE id = $1", [taskId]);
 	if (currRes.rows.length === 0) {
 		return res.status(404).json({ message: "Task not found" });
@@ -238,7 +214,6 @@ exports.updateTicket = async (req, res) => {
 
 	const prev = currRes.rows[0];
 
-	// 2. Perform Update
 	const updateRes = await pool.query(
 		`UPDATE public.tasks 
          SET 
@@ -274,7 +249,6 @@ exports.updateTicket = async (req, res) => {
 
 	const updated = updateRes.rows[0];
 
-	// Fetch assignee details for full object
 	let assigneeName = null;
 	let assigneeAvatar = null;
 	if (updated.assigned_to) {
@@ -289,11 +263,9 @@ exports.updateTicket = async (req, res) => {
 		assignee_avatar: assigneeAvatar,
 	};
 
-	// 3. User details for audit log
 	const actorRes = await pool.query("SELECT name FROM public.users WHERE id = $1", [userId]);
 	const actorName = actorRes.rows[0]?.name || "Team Member";
 
-	// 4. Determine primary action for ActivityLog & Notifications
 	let action = "TASK_UPDATED";
 	let message = `Updated task "${updated.title}"`;
 
@@ -301,7 +273,6 @@ exports.updateTicket = async (req, res) => {
 		action = "STATUS_CHANGE";
 		message = `Moved "${updated.title}" from ${prev.status} to ${status}`;
 
-		// Notify assignee if not the actor
 		if (updated.assigned_to && updated.assigned_to !== userId) {
 			await pool.query(
 				`INSERT INTO public.notifications (user_id, actor_id, project_id, task_id, type, title, message)
@@ -350,7 +321,6 @@ exports.updateTicket = async (req, res) => {
 		newValue: fullUpdatedTask,
 	}).catch((err) => console.error("MongoDB ActivityLog Error:", err));
 
-	// 5. Emit Socket event
 	const io = req.app.get("io");
 	if (io) {
 		io.to(updated.project_id).emit("ticket_updated", fullUpdatedTask);
@@ -359,10 +329,6 @@ exports.updateTicket = async (req, res) => {
 	res.status(200).json(fullUpdatedTask);
 };
 
-/* ------------------------------------------------------------------ */
-/* 4. DELETE TICKET                                                   */
-/* Endpoint: DELETE /api/tickets/:taskId                              */
-/* ------------------------------------------------------------------ */
 exports.deleteTicket = async (req, res) => {
 	const { taskId } = req.params;
 	const userId = req.user.userId;
@@ -374,14 +340,11 @@ exports.deleteTicket = async (req, res) => {
 
 	const task = taskRes.rows[0];
 
-	// Delete from PostgreSQL
 	await pool.query("DELETE FROM public.tasks WHERE id = $1", [taskId]);
 
-	// User details
 	const actorRes = await pool.query("SELECT name FROM public.users WHERE id = $1", [userId]);
 	const actorName = actorRes.rows[0]?.name || "Team Member";
 
-	// ActivityLog
 	await ActivityLog.create({
 		projectId: task.project_id,
 		taskId,
@@ -392,7 +355,6 @@ exports.deleteTicket = async (req, res) => {
 		oldValue: task,
 	}).catch((err) => console.error("MongoDB ActivityLog Error:", err));
 
-	// Socket.io
 	const io = req.app.get("io");
 	if (io) {
 		io.to(task.project_id).emit("ticket_deleted", { taskId, projectId: task.project_id });
@@ -401,10 +363,6 @@ exports.deleteTicket = async (req, res) => {
 	res.status(200).json({ message: "Task deleted successfully", taskId });
 };
 
-/* ------------------------------------------------------------------ */
-/* 5. MOVE TASK (Kanban Drag and Drop Handler)                        */
-/* Endpoint: PATCH /api/tickets/:taskId/move                          */
-/* ------------------------------------------------------------------ */
 exports.moveTask = async (req, res) => {
 	const { taskId } = req.params;
 	const { projectId, toStatus, position } = req.body;
@@ -463,10 +421,6 @@ exports.moveTask = async (req, res) => {
 	res.status(200).json(updatedTask);
 };
 
-/* ------------------------------------------------------------------ */
-/* 6. ADD COMMENT & MENTIONS                                          */
-/* Endpoint: POST /api/tickets/:taskId/comments                       */
-/* ------------------------------------------------------------------ */
 exports.addComment = async (req, res) => {
 	const { taskId } = req.params;
 	const { body } = req.body;
@@ -509,8 +463,6 @@ exports.addComment = async (req, res) => {
 		author_avatar: author?.avatar_url,
 	};
 
-	// 1. Detect @mentions in comment body
-	// Example: @Sanskriti or @Sanskriti Gupta
 	const projectMembersRes = await pool.query(
 		`SELECT u.id, u.name, u.email 
          FROM public.projects_members pm
@@ -535,7 +487,6 @@ exports.addComment = async (req, res) => {
 		}
 	});
 
-	// Create notifications for mentioned users
 	for (const mentionedId of mentionedUserIds) {
 		await pool.query(
 			`INSERT INTO public.notifications (user_id, actor_id, project_id, task_id, type, title, message)
@@ -551,7 +502,6 @@ exports.addComment = async (req, res) => {
 		);
 	}
 
-	// Notify task assignee if not mentioned and not author
 	if (
 		task.assigned_to &&
 		task.assigned_to !== userId &&
@@ -571,7 +521,6 @@ exports.addComment = async (req, res) => {
 		);
 	}
 
-	// Log to MongoDB ActivityLog
 	await ActivityLog.create({
 		projectId: task.project_id,
 		taskId,
@@ -581,7 +530,6 @@ exports.addComment = async (req, res) => {
 		message: `Commented on "${task.title}": "${body.trim().substring(0, 50)}..."`,
 	}).catch((err) => console.error("MongoDB ActivityLog Error:", err));
 
-	// Real-time Socket broadcast
 	const io = req.app.get("io");
 	if (io) {
 		io.to(task.project_id).emit("comment_added", {
@@ -593,9 +541,6 @@ exports.addComment = async (req, res) => {
 	res.status(201).json(newComment);
 };
 
-/* ------------------------------------------------------------------ */
-/* 7. SUBTASKS HANDLERS                                               */
-/* ------------------------------------------------------------------ */
 exports.addSubtask = async (req, res) => {
 	const { taskId } = req.params;
 	const { title } = req.body;
@@ -613,7 +558,6 @@ exports.addSubtask = async (req, res) => {
 
 	const subtask = insertRes.rows[0];
 
-	// Emit socket event
 	const taskRes = await pool.query("SELECT project_id FROM public.tasks WHERE id = $1", [taskId]);
 	const projectId = taskRes.rows[0]?.project_id;
 	const io = req.app.get("io");
@@ -669,9 +613,6 @@ exports.deleteSubtask = async (req, res) => {
 	res.status(200).json({ message: "Subtask deleted successfully", subtaskId });
 };
 
-/* ------------------------------------------------------------------ */
-/* 8. TASK DEPENDENCIES HANDLERS                                      */
-/* ------------------------------------------------------------------ */
 exports.addDependency = async (req, res) => {
 	const { taskId } = req.params;
 	const { dependsOnTaskId, dependencyType = "blocks" } = req.body;
@@ -684,7 +625,6 @@ exports.addDependency = async (req, res) => {
 		return res.status(400).json({ message: "A task cannot depend on itself" });
 	}
 
-	// Cycle Check: Does dependsOnTaskId directly depend on taskId?
 	const cycleCheck = await pool.query(
 		"SELECT id FROM public.task_dependencies WHERE task_id = $1 AND depends_on_task_id = $2",
 		[dependsOnTaskId, taskId],
@@ -706,7 +646,6 @@ exports.addDependency = async (req, res) => {
 
 	const dependency = insertRes.rows[0];
 
-	// Get title of target
 	const targetRes = await pool.query("SELECT title, task_key, status FROM public.tasks WHERE id = $1", [dependsOnTaskId]);
 	const targetTask = targetRes.rows[0];
 

@@ -8,7 +8,6 @@ import {
 	Clock,
 } from "lucide-react";
 
-// Default Icon Map Fallback
 const DEFAULT_ICONS = {
 	moved: ArrowRight,
 	created: Plus,
@@ -19,11 +18,10 @@ const DEFAULT_ICONS = {
 };
 
 export default function ActivityDrawer({
-	activity = [], // FIX 1: Provide default empty array
+	activity = [],
 	activityOpen,
 	setActivityOpen,
 }) {
-	// Ensure activity is always an array
 	const safeActivity = Array.isArray(activity) ? activity : [];
 
 	return (
@@ -55,7 +53,6 @@ export default function ActivityDrawer({
 					</div>
 				) : (
 					safeActivity.map((a, index) => {
-						// Support both legacy Mock formats and real MongoDB ActivityLog formats
 						const actionType = a.action || a.type || "TASK_UPDATED";
 						const Icon = DEFAULT_ICONS[actionType] || Clock;
 						const actorName = a.userName || a.actor || "Team Member";

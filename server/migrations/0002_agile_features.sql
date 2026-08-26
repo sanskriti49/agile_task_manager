@@ -1,6 +1,6 @@
--- Migration 0002: Agile Features (Sprints, Subtasks, Dependencies, Labels, Notifications, WIP limits)
 
--- 1. Sprints Table
+
+
 CREATE TABLE IF NOT EXISTS public.sprints (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     project_id UUID NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
@@ -13,14 +13,14 @@ CREATE TABLE IF NOT EXISTS public.sprints (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2. Add columns to tasks table if not existing
+
 ALTER TABLE public.tasks ADD COLUMN IF NOT EXISTS sprint_id UUID REFERENCES public.sprints(id) ON DELETE SET NULL;
 ALTER TABLE public.tasks ADD COLUMN IF NOT EXISTS story_points INTEGER DEFAULT 0;
 ALTER TABLE public.tasks ADD COLUMN IF NOT EXISTS task_key VARCHAR(50);
 ALTER TABLE public.tasks ADD COLUMN IF NOT EXISTS due_date TIMESTAMPTZ;
 ALTER TABLE public.tasks ADD COLUMN IF NOT EXISTS tags TEXT[] DEFAULT '{}';
 
--- 3. Subtasks Table
+
 CREATE TABLE IF NOT EXISTS public.subtasks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     task_id UUID NOT NULL REFERENCES public.tasks(id) ON DELETE CASCADE,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS public.subtasks (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 4. Task Dependencies Table (blocks / blocked_by)
+
 CREATE TABLE IF NOT EXISTS public.task_dependencies (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     task_id UUID NOT NULL REFERENCES public.tasks(id) ON DELETE CASCADE,
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS public.task_dependencies (
     CONSTRAINT unique_dependency_pair UNIQUE (task_id, depends_on_task_id, dependency_type)
 );
 
--- 5. Labels Table
+
 CREATE TABLE IF NOT EXISTS public.labels (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     project_id UUID NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
@@ -51,14 +51,14 @@ CREATE TABLE IF NOT EXISTS public.labels (
     CONSTRAINT unique_project_label UNIQUE (project_id, name)
 );
 
--- 6. Task Labels Junction Table
+
 CREATE TABLE IF NOT EXISTS public.task_labels (
     task_id UUID NOT NULL REFERENCES public.tasks(id) ON DELETE CASCADE,
     label_id UUID NOT NULL REFERENCES public.labels(id) ON DELETE CASCADE,
     PRIMARY KEY (task_id, label_id)
 );
 
--- 7. Notifications Table
+
 CREATE TABLE IF NOT EXISTS public.notifications (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS public.notifications (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 8. WIP Limits Table
+
 CREATE TABLE IF NOT EXISTS public.project_wip_limits (
     project_id UUID NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
     column_id VARCHAR(30) NOT NULL,
@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS public.project_wip_limits (
     PRIMARY KEY (project_id, column_id)
 );
 
--- 9. Performance Indexes
+
 CREATE INDEX IF NOT EXISTS idx_tasks_project_status ON public.tasks(project_id, status);
 CREATE INDEX IF NOT EXISTS idx_tasks_assigned_to ON public.tasks(assigned_to);
 CREATE INDEX IF NOT EXISTS idx_tasks_sprint_id ON public.tasks(sprint_id);

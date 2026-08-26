@@ -125,12 +125,10 @@ export function ChangelogSection() {
 			id="changelog"
 			className="py-24 sm:py-32 relative transition-colors duration-500 overflow-hidden bg-slate-900 text-slate-100"
 		>
-			{/* Background dot-grid and glow */}
 			<div className="absolute inset-0 dot-grid opacity-[0.06]" />
 			<div className="absolute top-20 left-1/2 -translate-x-1/2 h-[300px] w-[600px] bg-teal-500/10 blur-[120px] rounded-full pointer-events-none" />
 
 			<div className="max-w-4xl mx-auto px-5 sm:px-8 relative z-10">
-				{/* Header */}
 				<div className="text-center max-w-2xl mx-auto">
 					<div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-medium tracking-wide shadow-sm backdrop-blur-md mb-4 bg-slate-800/50 border-white/10 text-teal-400">
 						<span className="relative flex h-2 w-2">
@@ -150,7 +148,6 @@ export function ChangelogSection() {
 						improvements.
 					</p>
 
-					{/* Interactive Controls Bar */}
 					<div className="mt-8 flex flex-wrap items-center justify-between gap-4 p-2.5 rounded-2xl border bg-slate-800/50 backdrop-blur border-white/10 shadow-xl">
 						<div className="onest flex items-center gap-1 overflow-x-auto p-1 bg-slate-900/50 rounded-xl text-xs font-medium">
 							{["All", "Feature", "Performance", "Fix"].map((tab) => (
@@ -181,9 +178,7 @@ export function ChangelogSection() {
 					</div>
 				</div>
 
-				{/* Timeline Stream */}
 				<div className="mt-16 relative">
-					{/* Vertical Line */}
 					<div className="absolute left-4 sm:left-1/2 top-4 bottom-4 w-1 sm:-translate-x-1/2 rounded-full overflow-hidden bg-white/10">
 						<div className="w-full h-full bg-gradient-to-b from-teal-500 via-indigo-500 to-purple-500 animate-pulse" />
 					</div>
@@ -200,7 +195,6 @@ export function ChangelogSection() {
 									key={update.id}
 									className="relative flex flex-col sm:flex-row items-start group"
 								>
-									{/* Center Orb Node */}
 									<div
 										className={`absolute left-0 sm:left-1/2 sm:-translate-x-1/2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-slate-800 border-2 border-white/10 shadow-xl group-hover:scale-110 transition-all duration-300 ${config.glow}`}
 									>
@@ -211,7 +205,6 @@ export function ChangelogSection() {
 										</div>
 									</div>
 
-									{/* Bento Card Container */}
 									<div
 										className={`w-full pl-12 sm:pl-0 sm:w-1/2 ${isEven ? "sm:pr-14 sm:text-right" : "sm:pl-14 sm:ml-auto"}`}
 									>
@@ -264,7 +257,6 @@ export function ChangelogSection() {
 												{update.body}
 											</p>
 
-											{/* Interactive Feature Demo Snippets */}
 											{update.demoType === "github-sync" && (
 												<div className="mt-4 p-3 rounded-xl bg-slate-900/50 border border-white/5 text-xs space-y-2">
 													<div className="flex items-center justify-between text-slate-400 mono text-[11px]">
@@ -314,7 +306,6 @@ export function ChangelogSection() {
 												</div>
 											)}
 
-											{/* Collapsible Deep Dive */}
 											{isExpanded && update.details && (
 												<div className="mt-4 pt-3 border-t border-white/5 text-xs space-y-1.5">
 													<span className="text-[11px] mono text-slate-500 uppercase tracking-wider block mb-1">
@@ -332,7 +323,6 @@ export function ChangelogSection() {
 												</div>
 											)}
 
-											{/* Card Footer */}
 											<div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-xs">
 												<div className="flex items-center gap-1.5">
 													<button

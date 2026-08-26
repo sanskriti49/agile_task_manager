@@ -51,12 +51,11 @@ export default function WorkspaceSettingsPage() {
 		(state) => state.searchPlatformUsers,
 	);
 
-	const [activeTab, setActiveTab] = useState("members"); // "general" | "members" | "wip" | "danger"
+	const [activeTab, setActiveTab] = useState("members");
 	const [workspaceName, setWorkspaceName] = useState("");
 	const [workspaceDesc, setWorkspaceDesc] = useState("");
 	const [isSavingGeneral, setIsSavingGeneral] = useState(false);
 
-	// Invite Member Modal State
 	const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
 	const [inviteEmail, setInviteEmail] = useState("");
 	const [inviteRole, setInviteRole] = useState("member");
@@ -64,7 +63,6 @@ export default function WorkspaceSettingsPage() {
 	const [userSearchResults, setUserSearchResults] = useState([]);
 	const [isSearchingUsers, setIsSearchingUsers] = useState(false);
 
-	// WIP limits state
 	const [localWipLimits, setLocalWipLimits] = useState({
 		todo: 10,
 		inprogress: 4,
@@ -72,7 +70,6 @@ export default function WorkspaceSettingsPage() {
 		backlog: 30,
 	});
 
-	// Delete Confirmation Modal
 	const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 	const [confirmName, setConfirmName] = useState("");
 	const [isDeleting, setIsDeleting] = useState(false);
@@ -96,7 +93,6 @@ export default function WorkspaceSettingsPage() {
 		}
 	}, [currentWorkspace]);
 
-	// Search platform users on invite input
 	useEffect(() => {
 		if (!inviteEmail.trim() || inviteEmail.includes("@")) {
 			setUserSearchResults([]);
@@ -105,7 +101,6 @@ export default function WorkspaceSettingsPage() {
 		const timer = setTimeout(async () => {
 			setIsSearchingUsers(true);
 			const res = await searchPlatformUsers(inviteEmail);
-			// Filter out already added members
 			const currentMemberIds = new Set(
 				(currentWorkspace?.members || []).map((m) => m.id),
 			);
@@ -194,7 +189,6 @@ export default function WorkspaceSettingsPage() {
 	return (
 		<div className="w-full bg-slate-50 dark:bg-slate-950 min-h-full text-slate-900 dark:text-slate-100 font-mono-ui">
 			<main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
-				{/* Back Link & Header */}
 				<div className="pb-6 border-b border-slate-200/80 dark:border-slate-800">
 					<Link
 						to={`/workspace/${projectId}`}
@@ -227,7 +221,6 @@ export default function WorkspaceSettingsPage() {
 					</div>
 				</div>
 
-				{/* Settings Tabs Navigation */}
 				<div className="flex items-center gap-2 border-b border-slate-200/80 dark:border-slate-800 mt-6 overflow-x-auto text-xs font-bold">
 					{[
 						{ id: "members", label: "Team Members", icon: Users, count: members.length },
@@ -262,9 +255,6 @@ export default function WorkspaceSettingsPage() {
 					})}
 				</div>
 
-				{/* ------------------------------------------------------------------ */}
-				{/* TAB 1: TEAM MEMBERS MANAGEMENT                                    */}
-				{/* ------------------------------------------------------------------ */}
 				{activeTab === "members" && (
 					<div className="py-6 space-y-6">
 						<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
@@ -288,7 +278,6 @@ export default function WorkspaceSettingsPage() {
 							)}
 						</div>
 
-						{/* Members List Table */}
 						<div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-2xs">
 							<div className="divide-y divide-slate-100 dark:divide-slate-800">
 								{members.map((m) => {
@@ -326,7 +315,6 @@ export default function WorkspaceSettingsPage() {
 											</div>
 
 											<div className="flex items-center gap-3 self-end sm:self-auto">
-												{/* Role selector */}
 												{isOwner ? (
 													<span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
 														<Shield className="h-3 w-3" /> Owner
@@ -349,7 +337,6 @@ export default function WorkspaceSettingsPage() {
 													</span>
 												)}
 
-												{/* Remove button */}
 												{isOwnerOrAdmin && !isOwner && !isCurrentUser && (
 													<button
 														type="button"
@@ -369,9 +356,6 @@ export default function WorkspaceSettingsPage() {
 					</div>
 				)}
 
-				{/* ------------------------------------------------------------------ */}
-				{/* TAB 2: GENERAL SETTINGS                                           */}
-				{/* ------------------------------------------------------------------ */}
 				{activeTab === "general" && (
 					<div className="py-6">
 						<form
@@ -429,9 +413,6 @@ export default function WorkspaceSettingsPage() {
 					</div>
 				)}
 
-				{/* ------------------------------------------------------------------ */}
-				{/* TAB 3: WIP LIMITS CONFIGURATION                                   */}
-				{/* ------------------------------------------------------------------ */}
 				{activeTab === "wip" && (
 					<div className="py-6">
 						<div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-2xs space-y-6">
@@ -481,9 +462,6 @@ export default function WorkspaceSettingsPage() {
 					</div>
 				)}
 
-				{/* ------------------------------------------------------------------ */}
-				{/* TAB 4: DANGER ZONE                                                */}
-				{/* ------------------------------------------------------------------ */}
 				{activeTab === "danger" && (
 					<div className="py-6">
 						<div className="bg-white dark:bg-slate-900 rounded-2xl border border-rose-200/80 dark:border-rose-950/60 p-6 shadow-2xs space-y-4">
@@ -513,9 +491,6 @@ export default function WorkspaceSettingsPage() {
 				)}
 			</main>
 
-			{/* ------------------------------------------------------------------ */}
-			{/* INVITE TEAM MEMBER MODAL                                           */}
-			{/* ------------------------------------------------------------------ */}
 			{isInviteModalOpen && (
 				<div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
 					<div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 relative">
@@ -555,7 +530,6 @@ export default function WorkspaceSettingsPage() {
 									className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-teal-200 dark:focus:ring-teal-800"
 								/>
 
-								{/* Platform search autocomplete dropdown */}
 								{userSearchResults.length > 0 && (
 									<div className="mt-1 max-h-36 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1 shadow-lg">
 										{userSearchResults.map((u) => (
@@ -617,9 +591,6 @@ export default function WorkspaceSettingsPage() {
 				</div>
 			)}
 
-			{/* ------------------------------------------------------------------ */}
-			{/* DELETE CONFIRMATION MODAL                                          */}
-			{/* ------------------------------------------------------------------ */}
 			{isDeleteModalOpen && (
 				<div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
 					<div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6">

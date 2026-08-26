@@ -24,7 +24,6 @@ export default function CreateWorkspaceModal({ isOpen, onClose }) {
 	async function handleSubmit(e) {
 		e.preventDefault();
 		if (!workspaceName.trim() || isSubmitting) return;
-		//createWorkspace({ workspaceName, description });
 		setIsSubmitting(true);
 		try {
 			const result = await createWorkspace({ workspaceName, description });
@@ -37,9 +36,6 @@ export default function CreateWorkspaceModal({ isOpen, onClose }) {
 			setIsSubmitting(false);
 		}
 
-		// setWorkspaceName("");
-		// setDescription("");
-		// onClose();
 	}
 
 	return (
@@ -116,7 +112,6 @@ export default function CreateWorkspaceModal({ isOpen, onClose }) {
 						<button
 							type="submit"
 							disabled={isSubmitting}
-							//className={`rounded-lg bg-teal-500 px-5 py-2 text-sm font-medium text-white shadow-sm transition-colors duration-150 hover:bg-teal-600 ${FOCUS_RING}`}
 							className={`onest flex items-center gap-2 rounded-lg bg-teal-500 px-5 py-2 text-sm font-medium text-white shadow-sm transition-colors duration-150 hover:bg-teal-600 ${FOCUS_RING} ${
 								isSubmitting ? "opacity-75 cursor-not-allowed" : ""
 							}`}
