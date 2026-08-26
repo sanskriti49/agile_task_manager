@@ -487,18 +487,21 @@ exports.addComment = async (req, res) => {
 		}
 	});
 
+	const notificationPromises = [];
 	for (const mentionedId of mentionedUserIds) {
-		await pool.query(
-			`INSERT INTO public.notifications (user_id, actor_id, project_id, task_id, type, title, message)
-             VALUES ($1, $2, $3, $4, 'mention', $5, $6)`,
-			[
-				mentionedId,
-				userId,
-				task.project_id,
-				taskId,
-				`Mentioned in comment: ${task.title}`,
-				`${authorName} mentioned you in "${task.title}": "${body.trim().substring(0, 80)}"`,
-			],
+		notificationPromises.push(
+			pool.query(
+				`INSERT INTO public.notifications (user_id, actor_id, project_id, task_id, type, title, message)
+	             VALUES ($1, $2, $3, $4, 'mention', $5, $6)`,
+				[
+					mentionedId,
+					userId,
+					task.project_id,
+					taskId,
+					`Mentioned in comment: ${task.title}`,
+					`${authorName} mentioned you in "${task.title}": "${body.trim().substring(0, 80)}"`,
+				],
+			),
 		);
 	}
 
@@ -507,21 +510,26 @@ exports.addComment = async (req, res) => {
 		task.assigned_to !== userId &&
 		!mentionedUserIds.has(task.assigned_to)
 	) {
-		await pool.query(
-			`INSERT INTO public.notifications (user_id, actor_id, project_id, task_id, type, title, message)
-             VALUES ($1, $2, $3, $4, 'comment', $5, $6)`,
-			[
-				task.assigned_to,
-				userId,
-				task.project_id,
-				taskId,
-				`New comment on your task: ${task.title}`,
-				`${authorName} commented: "${body.trim().substring(0, 80)}"`,
-			],
+		notificationPromises.push(
+			pool.query(
+				`INSERT INTO public.notifications (user_id, actor_id, project_id, task_id, type, title, message)
+	             VALUES ($1, $2, $3, $4, 'comment', $5, $6)`,
+				[
+					task.assigned_to,
+					userId,
+					task.project_id,
+					taskId,
+					`New comment on your task: ${task.title}`,
+					`${authorName} commented: "${body.trim().substring(0, 80)}"`,
+				],
+			),
 		);
 	}
 
-	await ActivityLog.create({
+	// Execute notifications and logs concurrently
+	Promise.all(notificationPromises).catch((err) => console.error("Notification batch insert error:", err));
+
+	ActivityLog.create({
 		projectId: task.project_id,
 		taskId,
 		userId,

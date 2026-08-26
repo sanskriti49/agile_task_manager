@@ -85,23 +85,26 @@ export default function TicketDetailPanel() {
 
 	const handleAddSubtaskSubmit = async (e) => {
 		e.preventDefault();
-		if (!newSubtaskTitle.trim()) return;
-		await addSubtask(selected.id, newSubtaskTitle.trim());
+		const title = newSubtaskTitle.trim();
+		if (!title) return;
 		setNewSubtaskTitle("");
+		await addSubtask(selected.id, title);
 	};
 
 	const handleAddDependencySubmit = async (e) => {
 		e.preventDefault();
-		if (!depTargetId) return;
-		await addDependency(selected.id, depTargetId, depType);
+		const targetId = depTargetId;
+		if (!targetId) return;
 		setDepTargetId("");
+		await addDependency(selected.id, targetId, depType);
 	};
 
 	const handleSendComment = async (e) => {
 		e.preventDefault();
-		if (!commentDraft.trim()) return;
-		await addComment(selected.id, commentDraft.trim());
+		const text = commentDraft.trim();
+		if (!text) return;
 		setCommentDraft("");
+		await addComment(selected.id, text);
 	};
 
 	const handleDelete = async () => {

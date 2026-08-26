@@ -487,6 +487,41 @@ export const useWorkspaceStore = create((set, get) => ({
 	addComment: async (taskId, text) => {
 		if (!text || !text.trim()) return;
 		const currentWorkspaceId = get().currentWorkspace?.id;
+		const tempId = `temp_${Date.now()}`;
+		const optimisticComment = {
+			id: tempId,
+			task_id: taskId,
+			body: text.trim(),
+			author_name: "You",
+			created_at: new Date().toISOString(),
+		};
+
+		// 1. Optimistically insert comment immediately (0ms UI lag)
+		set((state) => {
+			const appendComment = (task) => {
+				if (task.id === taskId) {
+					return {
+						...task,
+						comments: [...(task.comments || []), optimisticComment],
+					};
+				}
+				return task;
+			};
+
+			return {
+				selectedTicket:
+					state.selectedTicket?.id === taskId
+						? appendComment(state.selectedTicket)
+						: state.selectedTicket,
+				currentWorkspace: state.currentWorkspace
+					? {
+							...state.currentWorkspace,
+							tasks: (state.currentWorkspace.tasks || []).map(appendComment),
+						}
+					: null,
+			};
+		});
+
 		try {
 			const res = await fetch(`${API_BASE}/tickets/${taskId}/comments`, {
 				method: "POST",
@@ -499,14 +534,15 @@ export const useWorkspaceStore = create((set, get) => ({
 			const data = await res.json();
 			if (!res.ok) throw new Error(data.message || "Could not post comment");
 
-			toast.success("Comment added");
-
+			// 2. Reconcile temporary comment with server-returned data
 			set((state) => {
-				const appendComment = (task) => {
+				const reconcileComment = (task) => {
 					if (task.id === taskId) {
 						return {
 							...task,
-							comments: [...(task.comments || []), data],
+							comments: (task.comments || []).map((c) =>
+								c.id === tempId ? data : c
+							),
 						};
 					}
 					return task;
@@ -515,12 +551,12 @@ export const useWorkspaceStore = create((set, get) => ({
 				return {
 					selectedTicket:
 						state.selectedTicket?.id === taskId
-							? appendComment(state.selectedTicket)
+							? reconcileComment(state.selectedTicket)
 							: state.selectedTicket,
 					currentWorkspace: state.currentWorkspace
 						? {
 								...state.currentWorkspace,
-								tasks: (state.currentWorkspace.tasks || []).map(appendComment),
+								tasks: (state.currentWorkspace.tasks || []).map(reconcileComment),
 							}
 						: null,
 				};
@@ -530,15 +566,62 @@ export const useWorkspaceStore = create((set, get) => ({
 		} catch (err) {
 			console.error("Add comment error:", err);
 			toast.error(err.message || "Could not post comment");
+
+			// Rollback on network failure
+			set((state) => {
+				const rollbackComment = (task) => {
+					if (task.id === taskId) {
+						return {
+							...task,
+							comments: (task.comments || []).filter((c) => c.id !== tempId),
+						};
+					}
+					return task;
+				};
+
+				return {
+					selectedTicket:
+						state.selectedTicket?.id === taskId
+							? rollbackComment(state.selectedTicket)
+							: state.selectedTicket,
+					currentWorkspace: state.currentWorkspace
+						? {
+								...state.currentWorkspace,
+								tasks: (state.currentWorkspace.tasks || []).map(rollbackComment),
+							}
+						: null,
+				};
+			});
 		}
 	},
 
 	addSubtask: async (taskId, title) => {
+		if (!title || !title.trim()) return;
+		const tempId = `temp_${Date.now()}`;
+		const optimisticSubtask = {
+			id: tempId,
+			task_id: taskId,
+			title: title.trim(),
+			is_completed: false,
+		};
+
+		set((state) => {
+			if (state.selectedTicket?.id === taskId) {
+				return {
+					selectedTicket: {
+						...state.selectedTicket,
+						subtasks: [...(state.selectedTicket.subtasks || []), optimisticSubtask],
+					},
+				};
+			}
+			return state;
+		});
+
 		try {
 			const res = await fetch(`${API_BASE}/tickets/${taskId}/subtasks`, {
 				method: "POST",
 				headers: getAuthHeaders(),
-				body: JSON.stringify({ title }),
+				body: JSON.stringify({ title: title.trim() }),
 			});
 			const data = await res.json();
 			if (!res.ok) throw new Error(data.message || "Failed to add subtask");
@@ -548,7 +631,9 @@ export const useWorkspaceStore = create((set, get) => ({
 					return {
 						selectedTicket: {
 							...state.selectedTicket,
-							subtasks: [...(state.selectedTicket.subtasks || []), data],
+							subtasks: (state.selectedTicket.subtasks || []).map((s) =>
+								s.id === tempId ? data : s
+							),
 						},
 					};
 				}
@@ -558,6 +643,17 @@ export const useWorkspaceStore = create((set, get) => ({
 		} catch (err) {
 			console.error("Add subtask error:", err);
 			toast.error(err.message || "Could not add subtask");
+			set((state) => {
+				if (state.selectedTicket?.id === taskId) {
+					return {
+						selectedTicket: {
+							...state.selectedTicket,
+							subtasks: (state.selectedTicket.subtasks || []).filter((s) => s.id !== tempId),
+						},
+					};
+				}
+				return state;
+			});
 		}
 	},
 
