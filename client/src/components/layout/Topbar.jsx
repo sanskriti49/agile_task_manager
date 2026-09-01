@@ -236,22 +236,11 @@ export default function Topbar({
 
 				<button
 					type="button"
-					onClick={() => useWorkspaceStore.getState().setIsArchitectureModalOpen(true)}
-					className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-teal-200 dark:border-teal-900/60 bg-teal-50/70 dark:bg-teal-950/40 text-xs font-bold text-teal-700 dark:text-teal-300 hover:bg-teal-100 transition-all font-mono-ui"
-					title="Inspect System Architecture Blueprint"
-				>
-					<Cpu className="h-3.5 w-3.5" />
-					<span className="hidden md:inline">Architecture</span>
-				</button>
-
-				<button
-					type="button"
 					onClick={() => useWorkspaceStore.getState().setIsGitModalOpen(true)}
-					className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/40 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 transition-all font-mono-ui"
-					title="Git Workflow & Webhook Automation"
+					className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+					title="Git & GitHub Integration Settings"
 				>
-					<GitBranch className="h-3.5 w-3.5" />
-					<span className="hidden md:inline">Git Sync</span>
+					<GitBranch className="h-4 w-4 text-indigo-500" />
 				</button>
 
 				{workspaceId && (
