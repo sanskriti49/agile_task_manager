@@ -74,12 +74,30 @@ exports.getTaskById = async (req, res) => {
 		[taskId],
 	);
 
+	const attachmentsRes = await pool.query(
+		`SELECT a.*, u.name AS uploader_name, u.avatar_url AS uploader_avatar
+         FROM public.task_attachments a
+         LEFT JOIN public.users u ON a.uploaded_by = u.id
+         WHERE a.task_id = $1
+         ORDER BY a.created_at DESC`,
+		[taskId],
+	).catch(() => ({ rows: [] }));
+
+	const gitCommitsRes = await pool.query(
+		`SELECT * FROM public.task_git_commits 
+         WHERE task_id = $1 
+         ORDER BY created_at DESC`,
+		[taskId],
+	).catch(() => ({ rows: [] }));
+
 	res.status(200).json({
 		...task,
 		subtasks: subtasksRes.rows,
 		comments: commentsRes.rows,
 		dependencies: depsRes.rows,
 		blockedBy: blockedByRes.rows,
+		attachments: attachmentsRes.rows,
+		gitCommits: gitCommitsRes.rows,
 	});
 };
 
@@ -621,6 +639,29 @@ exports.deleteSubtask = async (req, res) => {
 	res.status(200).json({ message: "Subtask deleted successfully", subtaskId });
 };
 
+/**
+ * Recursive Depth-First Search (DFS) Graph Traversal for Cycle Detection
+ * Traverses directed dependency graph from dependsOnTaskId to check if targetTaskId is reachable.
+ */
+async function hasPathDFS(currentTaskId, targetTaskId, visited = new Set()) {
+	if (currentTaskId === targetTaskId) return true;
+	visited.add(currentTaskId);
+
+	const neighborsRes = await pool.query(
+		"SELECT depends_on_task_id FROM public.task_dependencies WHERE task_id = $1",
+		[currentTaskId]
+	);
+
+	for (const row of neighborsRes.rows) {
+		const neighborId = row.depends_on_task_id;
+		if (!visited.has(neighborId)) {
+			const foundCycle = await hasPathDFS(neighborId, targetTaskId, visited);
+			if (foundCycle) return true;
+		}
+	}
+	return false;
+}
+
 exports.addDependency = async (req, res) => {
 	const { taskId } = req.params;
 	const { dependsOnTaskId, dependencyType = "blocks" } = req.body;
@@ -633,14 +674,11 @@ exports.addDependency = async (req, res) => {
 		return res.status(400).json({ message: "A task cannot depend on itself" });
 	}
 
-	const cycleCheck = await pool.query(
-		"SELECT id FROM public.task_dependencies WHERE task_id = $1 AND depends_on_task_id = $2",
-		[dependsOnTaskId, taskId],
-	);
-
-	if (cycleCheck.rows.length > 0) {
+	// Cycle-Safe DAG Check: Perform recursive DFS graph traversal to verify no path exists from dependsOnTaskId back to taskId
+	const isCircular = await hasPathDFS(dependsOnTaskId, taskId);
+	if (isCircular) {
 		return res.status(400).json({
-			message: "Invalid dependency: A circular dependency between these two tasks would be created.",
+			message: "Invalid dependency: A circular dependency deadlock between these tasks would be created.",
 		});
 	}
 
