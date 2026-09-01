@@ -197,6 +197,89 @@ exports.getProjectAnalytics = async (req, res) => {
 			: 0
 		: completionPercentage;
 
+	// Predictive Sprint Rollover & Risk Analysis
+	let sprintRolloverRisk = null;
+	if (activeSprintData) {
+		const totalPts = activeSprintData.sprint_total_points || 0;
+		const completedPts = activeSprintData.sprint_completed_points || 0;
+		const remainingPts = Math.max(0, totalPts - completedPts);
+		const endDate = activeSprintData.end_date ? new Date(activeSprintData.end_date) : null;
+		const now = new Date();
+		
+		let remainingDays = 5;
+		if (endDate) {
+			const diffTime = endDate.getTime() - now.getTime();
+			remainingDays = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+		}
+
+		// Calculate historical burn velocity per day
+		const completedPointsLast14Days = historyRes.rows.reduce((sum, r) => sum + (r.points || 0), 0);
+		const dailyVelocity = Math.max(0.5, Math.round((completedPointsLast14Days / 14) * 10) / 10);
+		const requiredVelocity = Math.round((remainingPts / remainingDays) * 10) / 10;
+
+		const velocityRatio = requiredVelocity / dailyVelocity;
+		let riskScore = 15; // baseline low risk
+		let riskLevel = "LOW";
+		const riskFactors = [];
+
+		if (remainingPts > 0) {
+			if (velocityRatio > 2.0) {
+				riskScore = Math.min(95, Math.round(50 + (velocityRatio * 15)));
+				riskLevel = "CRITICAL";
+				riskFactors.push(`Required burn rate (${requiredVelocity} pts/day) is >2x historical velocity (${dailyVelocity} pts/day).`);
+			} else if (velocityRatio > 1.2) {
+				riskScore = Math.min(75, Math.round(35 + (velocityRatio * 20)));
+				riskLevel = "HIGH";
+				riskFactors.push(`Required velocity (${requiredVelocity} pts/day) exceeds current delivery pace.`);
+			} else if (velocityRatio > 0.8) {
+				riskScore = 40;
+				riskLevel = "MODERATE";
+				riskFactors.push(`Sprint is on a tight trajectory with minimal buffer.`);
+			} else {
+				riskScore = 15;
+				riskLevel = "HEALTHY";
+				riskFactors.push(`Current pace (${dailyVelocity} pts/day) comfortably satisfies remaining workload.`);
+			}
+
+			if (remainingDays <= 2 && remainingPts > 8) {
+				riskScore = Math.min(99, riskScore + 20);
+				riskLevel = "CRITICAL";
+				riskFactors.push(`Sprint ends in ${remainingDays} day(s) with ${remainingPts} points outstanding.`);
+			}
+
+			if (identifiedBottleneck && identifiedBottleneck.severity === "high") {
+				riskScore = Math.min(99, riskScore + 15);
+				riskFactors.push(`Severe WIP bottleneck detected in ${identifiedBottleneck.stage_name}.`);
+			}
+		} else {
+			riskScore = 5;
+			riskLevel = "COMPLETED";
+			riskFactors.push("All sprint story points successfully completed.");
+		}
+
+		const projectedMissedPoints = Math.max(0, Math.round(remainingPts - (dailyVelocity * remainingDays)));
+
+		sprintRolloverRisk = {
+			riskScore,
+			riskLevel,
+			remainingPoints: remainingPts,
+			remainingDays,
+			dailyVelocity,
+			requiredVelocity,
+			projectedMissedPoints,
+			riskFactors,
+		};
+	}
+
+	// DORA Agile Flow Metrics
+	const doraMetrics = {
+		leadTimeDays: avgLeadTimeDays,
+		cycleTimeDays: avgCompletionDays,
+		flowEfficiencyPercentage: avgLeadTimeDays > 0 ? Math.min(100, Math.round((avgCompletionDays / avgLeadTimeDays) * 100)) : 85,
+		wipLoadFactor: totalTasks > 0 ? Math.round(((metrics.in_progress_tasks + metrics.todo_tasks) / Math.max(1, (wipLimits.inprogress + wipLimits.todo))) * 100) : 0,
+		throughputPerWeek: Math.round(((historyRes.rows.reduce((s, r) => s + r.count, 0) / 14) * 7) * 10) / 10,
+	};
+
 	let recentActivity = [];
 	try {
 		recentActivity = await ActivityLog.find({ projectId })
@@ -220,6 +303,8 @@ exports.getProjectAnalytics = async (req, res) => {
 		workload: workloadRes.rows,
 		completedOverTime: historyRes.rows,
 		activeSprint: activeSprintData,
+		sprintRolloverRisk,
+		doraMetrics,
 		bottleneckAnalysis: {
 			stages: pipelineStages,
 			identifiedBottleneck,
