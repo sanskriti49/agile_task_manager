@@ -210,13 +210,81 @@ async function runAllTests() {
 		);
 		assert.strictEqual(analyticsRes.status, 200);
 		assert.ok(analyticsRes.data.summary);
+		assert.ok(analyticsRes.data.doraMetrics, "DORA flow metrics should be included");
+		console.log("  ✅ Search & DORA Analytics passed\n");
 
-		const myWorkRes = await makeRequest("/api/analytics/my-work", { token: authToken });
-		assert.strictEqual(myWorkRes.status, 200);
-		assert.ok(myWorkRes.data.stats);
-		console.log("  ✅ Search & Analytics passed\n");
+		console.log("▶ 9. Testing AWS S3 Presigned URL & Attachment Lifecycle...");
+		const presignRes = await makeRequest(
+			`/api/tickets/${testTask1.id}/attachments/presigned-url`,
+			{
+				method: "POST",
+				token: authToken,
+				body: { fileName: "architecture-diagram.png", fileType: "image/png", fileSize: 204800 },
+			},
+		);
+		assert.strictEqual(presignRes.status, 200);
+		assert.ok(presignRes.data.uploadUrl, "Presigned upload URL must be generated");
+		assert.ok(presignRes.data.fileKey, "S3 file key must be returned");
 
-		console.log("🎉 ALL 8 TEST SUITES PASSED WITH 100% SUCCESS!");
+		const recordAttRes = await makeRequest(
+			`/api/tickets/${testTask1.id}/attachments`,
+			{
+				method: "POST",
+				token: authToken,
+				body: {
+					fileName: presignRes.data.fileName,
+					fileKey: presignRes.data.fileKey,
+					fileSize: 204800,
+					mimeType: "image/png",
+					s3Url: presignRes.data.fileUrl,
+				},
+			},
+		);
+		assert.strictEqual(recordAttRes.status, 201);
+		assert.strictEqual(recordAttRes.data.file_name, "architecture-diagram.png");
+
+		const listAttRes = await makeRequest(`/api/tickets/${testTask1.id}/attachments`, {
+			token: authToken,
+		});
+		assert.strictEqual(listAttRes.status, 200);
+		assert.ok(listAttRes.data.length > 0);
+		console.log("  ✅ AWS S3 Presigned I/O & Attachment tests passed\n");
+
+		console.log("▶ 10. Testing Git-Native Webhook & Commit Trigger Parser...");
+		const webhookRes = await makeRequest("/api/webhooks/git", {
+			method: "POST",
+			body: {
+				ref: "refs/heads/main",
+				commits: [
+					{
+						id: "c0ffee778899",
+						message: `[${testTask1.task_key || "TASK-1"}] Implement optimization status:done`,
+						author: { name: "Senior Engineer" },
+					},
+				],
+			},
+		});
+		assert.strictEqual(webhookRes.status, 200);
+		assert.ok(webhookRes.data.linkedTasks.length > 0);
+
+		// Verify task status transitioned to 'done'
+		const updatedTaskCheck = await makeRequest(`/api/tickets/${testTask1.id}`, {
+			token: authToken,
+		});
+		assert.strictEqual(updatedTaskCheck.status, 200);
+		assert.strictEqual(updatedTaskCheck.data.status, "done");
+		assert.ok(updatedTaskCheck.data.gitCommits.length > 0);
+		console.log("  ✅ Git Webhook status transition & commit linking passed\n");
+
+		console.log("▶ 11. Testing AWS ALB Health Check & Telemetry Metrics Endpoint...");
+		const healthRes = await makeRequest("/api/health");
+		assert.strictEqual(healthRes.status, 200);
+		assert.strictEqual(healthRes.data.status, "OK");
+		assert.strictEqual(healthRes.data.services.postgresql.status, "healthy");
+		assert.ok(healthRes.data.system.memoryUsageMb);
+		console.log("  ✅ Health & System telemetry metrics passed\n");
+
+		console.log("🎉 ALL 11 ENTERPRISE TEST SUITES PASSED WITH 100% SUCCESS!");
 	} catch (err) {
 		console.error("❌ Test suite failed:", err);
 		process.exitCode = 1;

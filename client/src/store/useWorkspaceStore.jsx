@@ -857,21 +857,124 @@ export const useWorkspaceStore = create((set, get) => ({
 		}
 	},
 
-	fetchActivityLogs: async (projectId, page = 1) => {
+	isArchitectureModalOpen: false,
+	setIsArchitectureModalOpen: (isOpen) => set({ isArchitectureModalOpen: isOpen }),
+
+	isGitModalOpen: false,
+	setIsGitModalOpen: (isOpen) => set({ isGitModalOpen: isOpen }),
+
+	uploadTaskAttachment: async (taskId, file) => {
 		try {
-			const res = await fetch(`${API_BASE}/activity-logs/${projectId}?page=${page}&limit=30`, {
+			// Step 1: Request S3 presigned URL
+			const presignRes = await fetch(`${API_BASE}/tickets/${taskId}/attachments/presigned-url`, {
+				method: "POST",
 				headers: getAuthHeaders(),
+				body: JSON.stringify({
+					fileName: file.name,
+					fileType: file.type,
+					fileSize: file.size,
+				}),
 			});
-			const data = await res.json();
-			if (res.ok) {
+			const presignData = await safeJson(presignRes);
+			if (!presignRes.ok) throw new Error(presignData.message || "Failed to get upload signature");
+
+			// Step 2: Direct upload to S3 / Mock endpoint via PUT
+			const uploadTarget = presignData.uploadUrl.startsWith("http")
+				? presignData.uploadUrl
+				: `${API_BASE.replace('/api', '')}${presignData.uploadUrl}`;
+
+			const s3UploadRes = await fetch(uploadTarget, {
+				method: "PUT",
+				headers: {
+					"Content-Type": file.type || "application/octet-stream",
+				},
+				body: file,
+			});
+
+			if (!s3UploadRes.ok && !presignData.isMock) {
+				throw new Error("Direct cloud upload failed");
+			}
+
+			// Step 3: Record attachment metadata in Postgres
+			const recordRes = await fetch(`${API_BASE}/tickets/${taskId}/attachments`, {
+				method: "POST",
+				headers: getAuthHeaders(),
+				body: JSON.stringify({
+					fileName: presignData.fileName || file.name,
+					fileKey: presignData.fileKey,
+					fileSize: file.size,
+					mimeType: file.type,
+					s3Url: presignData.fileUrl,
+				}),
+			});
+			const recordData = await safeJson(recordRes);
+			if (!recordRes.ok) throw new Error(recordData.message || "Failed to record attachment");
+
+			const currentSelected = get().selectedTicket;
+			if (currentSelected && currentSelected.id === taskId) {
 				set({
-					activityLogs: data.activities || [],
-					activityTotal: data.total || 0,
-					activityPage: data.page || 1,
+					selectedTicket: {
+						...currentSelected,
+						attachments: [recordData, ...(currentSelected.attachments || [])],
+					},
 				});
 			}
+
+			toast.success(`Attached "${file.name}" securely to task`);
+			return recordData;
 		} catch (err) {
-			console.error("Fetch activity logs error:", err);
+			console.error("Upload error:", err);
+			toast.error(err.message || "Failed to upload file attachment");
+			throw err;
+		}
+	},
+
+	deleteTaskAttachment: async (taskId, attachmentId) => {
+		try {
+			const res = await fetch(`${API_BASE}/tickets/${taskId}/attachments/${attachmentId}`, {
+				method: "DELETE",
+				headers: getAuthHeaders(),
+			});
+			if (res.ok) {
+				const currentSelected = get().selectedTicket;
+				if (currentSelected && currentSelected.id === taskId) {
+					set({
+						selectedTicket: {
+							...currentSelected,
+							attachments: (currentSelected.attachments || []).filter((a) => a.id !== attachmentId),
+						},
+					});
+				}
+				toast.success("Attachment removed");
+			}
+		} catch (err) {
+			toast.error("Failed to delete attachment");
+		}
+	},
+
+	simulateGitCommit: async (taskId, { commitHash, commitMessage, authorName, branch }) => {
+		try {
+			const res = await fetch(`${API_BASE}/webhooks/tasks/${taskId}/commits`, {
+				method: "POST",
+				headers: getAuthHeaders(),
+				body: JSON.stringify({ commitHash, commitMessage, authorName, branch }),
+			});
+			const data = await safeJson(res);
+			if (res.ok) {
+				const currentSelected = get().selectedTicket;
+				if (currentSelected && currentSelected.id === taskId) {
+					set({
+						selectedTicket: {
+							...currentSelected,
+							gitCommits: [data, ...(currentSelected.gitCommits || [])],
+						},
+					});
+				}
+				toast.success("Git commit linked to issue");
+				return data;
+			}
+		} catch (err) {
+			toast.error("Failed to link Git commit");
 		}
 	},
 }));

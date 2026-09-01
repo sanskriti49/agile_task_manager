@@ -8,6 +8,8 @@ import CreateWorkspaceModal from "../components/modals/CreateWorkspaceModal";
 import NewTicketModal from "../components/modals/NewTicketModal";
 import CommandPalette from "../components/common/CommandPalette";
 import ShortcutsModal from "../components/common/ShortcutsModal";
+import SystemArchitectureModal from "../components/modals/SystemArchitectureModal";
+import GitIntegrationModal from "../components/modals/GitIntegrationModal";
 import { useWorkspaceStore } from "../store/useWorkspaceStore";
 import { useThemeStore } from "../store/useThemeStore";
 
@@ -83,6 +85,8 @@ export default function MainLayout() {
 			<NewTicketModal />
 			<CommandPalette />
 			<ShortcutsModal />
+			<SystemArchitectureModal />
+			<GitIntegrationModal />
 
 			{(activityOpen || selectedTicket) && (
 				<div

@@ -118,6 +118,9 @@ io.on("connection", (socket) => {
 	});
 });
 
+const webhookRoutes = require("./routes/webhookRoutes");
+const healthRoutes = require("./routes/healthRoutes");
+
 app.use("/api/auth", authRoutes);
 app.use("/api/tickets", taskRoutes);
 app.use("/api/projects", projectRoutes);
@@ -125,9 +128,16 @@ app.use("/api/analytics", analyticsRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/activity-logs", activityRoutes);
+app.use("/api/webhooks", webhookRoutes);
+app.use("/api", healthRoutes);
 
-app.get("/api/health", (req, res) => {
-	res.status(200).json({ status: "healthy", timestamp: new Date() });
+// Mock S3 upload endpoint for local zero-config offline testing
+app.put("/api/tasks/mock-upload", express.raw({ type: "*/*", limit: "50mb" }), (req, res) => {
+	res.status(200).json({
+		message: "Mock S3 direct upload successful",
+		key: req.query.key,
+		bytesReceived: req.body ? req.body.length : 0,
+	});
 });
 
 app.use(errorHandler);

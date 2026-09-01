@@ -12,6 +12,8 @@ import {
 	HelpCircle,
 	Flame,
 	Settings,
+	Cpu,
+	GitBranch,
 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { useWorkspaceStore } from "../../store/useWorkspaceStore";
@@ -231,6 +233,26 @@ export default function Topbar({
 				<CollaboratorPresence />
 
 				<NotificationBell />
+
+				<button
+					type="button"
+					onClick={() => useWorkspaceStore.getState().setIsArchitectureModalOpen(true)}
+					className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-teal-200 dark:border-teal-900/60 bg-teal-50/70 dark:bg-teal-950/40 text-xs font-bold text-teal-700 dark:text-teal-300 hover:bg-teal-100 transition-all font-mono-ui"
+					title="Inspect System Architecture Blueprint"
+				>
+					<Cpu className="h-3.5 w-3.5" />
+					<span className="hidden md:inline">Architecture</span>
+				</button>
+
+				<button
+					type="button"
+					onClick={() => useWorkspaceStore.getState().setIsGitModalOpen(true)}
+					className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/40 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 transition-all font-mono-ui"
+					title="Git Workflow & Webhook Automation"
+				>
+					<GitBranch className="h-3.5 w-3.5" />
+					<span className="hidden md:inline">Git Sync</span>
+				</button>
 
 				{workspaceId && (
 					<Link
