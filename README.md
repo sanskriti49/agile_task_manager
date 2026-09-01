@@ -1,6 +1,13 @@
 # ⚡ FLUX Agile — Enterprise Collaborative Project Management Platform
 
-> An enterprise-grade, real-time Agile Project Management & Collaboration Platform inspired by **Linear**, **Jira**, and **Trello**, built with a high-performance **Polyglot Database Architecture** (PostgreSQL + MongoDB), **Socket.io** live presence synchronization, and **React 19** frontend.
+> An enterprise-grade, cloud-native Agile Project Management & Collaboration Platform built with a high-performance **Polyglot Database Architecture** (PostgreSQL + MongoDB), **Direct-to-S3 Presigned Upload Engine** (AWS SDK v3), **Distributed Redis Pub/Sub**, **Socket.io** real-time sync, and a **React 19** frontend.
+
+[![CI/CD Pipeline](https://github.com/sanskriti49/agile_task_manager/actions/workflows/ci.yml/badge.svg)](https://github.com/sanskriti49/agile_task_manager/actions)
+[![License: ISC](https://img.shields.io/badge/License-ISC-teal.svg)](https://opensource.org/licenses/ISC)
+[![React 19](https://img.shields.io/badge/React-19.0-blue.svg)](https://react.dev/)
+[![Node.js](https://img.shields.io/badge/Node.js-20.x-green.svg)](https://nodejs.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791.svg)](https://www.postgresql.org/)
+[![AWS S3 Presigned](https://img.shields.io/badge/AWS-S3_Presigned_I/O-FF9900.svg)](https://aws.amazon.com/s3/)
 
 ---
 
@@ -8,224 +15,139 @@
 
 ```mermaid
 flowchart TD
-    subgraph Client ["Client Tier (React 19 + Tailwind CSS + Zustand)"]
-        UI[Modern Linear-Style UI]
+    subgraph ClientTier ["1. Client Tier (React 19 + Tailwind CSS + Zustand)"]
+        UI[Modern Keyboard-First UI]
         Theme[Dark / Light Mode Engine]
         CmdK[Command Palette & Shortcuts]
         Kanban[Drag & Drop Kanban Board]
         Sprints[Sprint Backlog & Burndown]
-        Analytics[Smart Project Analytics]
-        MyWork[Personal My Work View]
+        Analytics[DORA Flow & Sprint Telemetry]
         Presence[Live Collaborator Presence]
+        S3DirectUpload[Direct Browser-to-S3 Binary Upload]
     end
 
-    subgraph API ["Server Tier (Node.js + Express)"]
+    subgraph APITier ["2. API & Real-Time Tier (Node.js Express + Socket.io)"]
         Auth[JWT Auth & RBAC Guard]
         TaskCtrl[Task & Subtask Manager]
-        DepCtrl[Cycle-Safe Dependencies Engine]
+        DepCtrl[Cycle-Safe DAG Dependencies Engine]
         SprintCtrl[Scrum Sprint Lifecycle]
-        SearchCtrl[Global Search Engine]
-        NotifyCtrl[In-App Mentions & Notification Engine]
+        RiskEngine[Predictive Sprint Rollover & DORA Analyzer]
+        GitWebhook[Git Webhook & Commit Trigger Parser]
+        PresignCtrl[AWS S3 Presigned URL Generator]
         SocketServer[Socket.io Real-Time Hub]
     end
 
-    subgraph Data ["Polyglot Storage Tier"]
-        Postgres[(PostgreSQL 17/18 - ACID Relational Data)]
+    subgraph CloudAndStorage ["3. Polyglot Storage & Cloud Infrastructure"]
+        S3Bucket[(Amazon S3 / R2 Bucket - Task Attachments)]
+        RDS[(Amazon RDS PostgreSQL - ACID Relational Graph)]
         Mongo[(MongoDB - Event Sourcing & Audit Logs)]
+        Redis[(Redis Pub/Sub - Distributed WebSocket Clustering)]
     end
 
-    UI --> SocketServer
+    UI -->|1. Request Presigned URL| PresignCtrl
+    PresignCtrl -->|2. Return Time-Limited PUT URL| UI
+    UI -->|3. PUT Binary Stream Directly| S3Bucket
+    UI -->|4. Record Metadata| TaskCtrl
+
     UI --> Auth
-    Auth --> Postgres
-    TaskCtrl --> Postgres
-    DepCtrl --> Postgres
-    SprintCtrl --> Postgres
-    SearchCtrl --> Postgres
-    NotifyCtrl --> Postgres
+    UI --> SocketServer
+    SocketServer <--> Redis
+    TaskCtrl --> RDS
+    DepCtrl --> RDS
+    SprintCtrl --> RDS
+    RiskEngine --> RDS
+    GitWebhook --> RDS
     TaskCtrl --> Mongo
-    SprintCtrl --> Mongo
     SocketServer --> UI
 ```
 
 ---
 
-## 💎 Key Features & Capabilities
+## 🏗️ Core Engineering Highlights & Design Principles
 
-### 1. 📊 Smart Project Analytics Dashboard
-- **Delivery Velocity & Burndown**: Computed directly from PostgreSQL timestamps and story points.
-- **Visual Status & Priority Distribution**: Dynamic SVG charts breakdown issues by backlog, todo, in_progress, done, and high/med/low priority.
-- **Team Workload Matrix**: Instant visibility into active vs. completed tasks per engineer.
-- **Active Sprint Health**: Single-click sprint burndown progression tracking.
+### 1. ☁️ High-Throughput I/O: Direct-to-S3 Cloud Offloading
+* **The Architecture:** Traditional monoliths route multi-megabyte media uploads through the main web server, blocking worker threads and consuming excessive RAM. Flux utilizes the **AWS SDK v3 S3 Presigned URL pattern**:
+  1. The browser requests an ephemeral cryptographic upload signature from the API (`POST /attachments/presigned-url`).
+  2. The browser streams the binary payload directly to Amazon S3 (or S3-compatible endpoints like Cloudflare R2 / LocalStack).
+  3. Once confirmed, file metadata is recorded in PostgreSQL.
+* **Impact:** Eliminates Node.js event-loop I/O bottlenecks and enables zero-cost cloud asset hosting.
 
-### 2. 🔥 Sprints & Agile Scrum Management
-- **Single-Active Sprint Constraint**: Guarantees sprint cycle integrity by preventing multiple concurrent active sprints per project.
-- **Burndown Chart Visualizer**: Day-by-day ideal burndown guideline vs. actual remaining story points.
-- **Sprint Lifecycle**: Smooth transitions from `planned` ➔ `active` ➔ `completed` with uncompleted task rollover to backlog.
+### 2. 🗄️ Polyglot Persistence: Specialized Storage for Distinct Workloads
+* **PostgreSQL 17 (ACID Relational Core):** Guarantees strict transactional integrity, referential constraints, and foreign key cascades for users, organizations, sprint lifecycles, and relational task graphs.
+* **MongoDB 7 (Append-Only Event Sourcing):** Ingests real-time collaborator activity streams and audit histories with high write throughput and schema-agnostic metadata flexibility.
+* **Redis 7 (Distributed Pub/Sub Broker):** Enables horizontal WebSocket scalability and real-time room broadcasting across multiple stateless backend instances.
 
-### 3. 🛡️ Kanban Board with Configurable WIP Limits
-- **Column WIP Limit Safeguards**: Enforces Lean workflow discipline by highlighting exceeded column limits in real-time.
-- **Smooth Drag-and-Drop**: Multi-column DnD with optimistic client-side transitions and rollback on network errors.
-- **Multi-Dimensional Filters**: Instant client-side & server-side filtering by Assignee, Priority, Sprint, Label, and Due Date.
+### 3. 🛡️ Algorithmic Integrity: Cycle-Safe Directed Acyclic Graphs (DAG)
+* **Deadlock Prevention:** Circular dependencies in project management (e.g. *Task A blocks Task B blocks Task A*) lead to critical workflow deadlocks.
+* **Graph Traversal:** Before establishing any blocking link, Flux performs a **Depth-First Search (DFS)** traversal across the task dependency graph. If a back-edge creating a cycle is detected, the operation is rejected before database commit.
 
-### 4. 🔗 Subtasks & Circular Dependency Prevention
-- **Subtask Checklists**: Interactive nested subtask items with completion percentages.
-- **Dependencies Manager**: Link tasks as **Blocks** or **Blocked By** with cycle detection algorithms preventing deadlocks.
+### 4. 🔮 Predictive Delivery Telemetry & DORA Flow Analytics
+* **Sprint Rollover Risk Analyzer:** Rather than static retrospective charts, Flux dynamically projects end-of-sprint completion probability by comparing required daily velocity against historical team burn rate.
+* **DORA Metrics Suite:** Real-time visibility into **Lead Time** (Creation ➔ Done), **Cycle Time** (In Progress ➔ Done), **Flow Efficiency (%)**, and **Weekly Throughput**.
+* **Bottleneck Discovery:** Identifies congested pipeline stages and Work-In-Progress (WIP) limit violations in real time.
 
-### 5. 🔔 In-App Notifications & `@Mention` Triggers
-- **Rich Comments with `@User` Highlights**: Type `@Name` in task comments to trigger real-time notifications for teammates.
-- **Notification Dropdown**: Instant unread badge counter, mark-as-read triggers, and direct navigation.
-
-### 6. 👤 Personal "My Work" Command Center
-- **Unified Assignee Hub**: All issues assigned to the logged-in user across all projects grouped by Due Date, Overdue status, and Priority.
-
-### 7. 👥 Real-Time Collaborator Presence & Heartbeat
-- **Live User Avatars**: Active teammates viewing a project board are displayed in real-time via Socket.io presence rooms.
-
-### 8. ⌨️ Command Palette (`Ctrl + K`) & Keyboard Shortcuts (`?`)
-- **Frictionless Navigation**: Instant global search, quick actions, theme toggle, and keyboard shortcuts modal.
-
-### 9. 🌓 First-Class Dark Mode
-- Seamless Slate / Zinc dark theme persisted in localStorage with system preference fallback.
+### 5. 🔗 Git-Native Workflow Automation
+* **Smart Commit Parsing:** Seamlessly links commits and transitions task states directly from developer commit messages (e.g., `git commit -m "[FLX-101] Optimize database indexing status:done"`).
+* **Webhook Receiver:** Webhook ingestion endpoint (`POST /api/webhooks/git`) compatible with GitHub and GitLab push events.
 
 ---
 
-## 🗄️ Polyglot Database Architecture
+## 💎 Key Feature Matrix
 
-| Database | Technology | Purpose & Data Responsibility |
-| :--- | :--- | :--- |
-| **Relational Core** | **PostgreSQL** | • Users, Projects, Project Memberships (RBAC)<br>• Sprints, Tasks, Subtasks<br>• Task Dependencies (with foreign key constraints)<br>• Notifications & WIP Limits |
-| **Event / Audit Log** | **MongoDB** | • Append-only historical event stream (`ActivityLog`)<br>• Fast paginated audit queries for project drawers<br>• Schema-agnostic metadata changes (`oldValue`, `newValue`) |
+| Domain | Capabilities Implemented in Flux |
+| :--- | :--- |
+| **Agile & Scrum** | Single-Active Sprint Integrity, Day-by-Day Burndown Guideline, Interactive Subtasks, WIP Limit Guards |
+| **Collaboration** | Live Collaborator Presence Heartbeat, Rich `@Mention` Comments, Unread Notifications Badge |
+| **Developer UX** | Command Palette (`Cmd+K`), Keyboard Shortcuts (`?`), Optimistic UI Transitions, First-Class Dark Mode |
+| **DevOps & Cloud** | Multi-container Docker Compose, Amazon RDS & S3 Terraform scripts, ALB Health & Telemetry Metrics API |
 
 ---
 
-## 🚀 Quickstart & Setup Guide
+## 🐳 Quickstart with Docker Compose
 
-### 1. Prerequisites
-- **Node.js**: v18.x or v20+
-- **PostgreSQL**: Local instance running on port `5432`
-- **MongoDB**: Local instance running on port `27017`
+Run the complete distributed multi-container environment locally:
 
-### 2. Clone & Install Dependencies
 ```bash
-# Clone the repository
-git clone https://github.com/sanskriti49/agile_task_manager.git
-cd agile-task-manager
+docker-compose up --build
+```
 
-# Install Backend Dependencies
+Services initialized:
+* **Web Client (SPA):** `http://localhost:3000`
+* **API Service:** `http://localhost:5000`
+* **Health & Metrics:** `http://localhost:5000/api/health`
+* **PostgreSQL:** `localhost:5432`
+* **MongoDB:** `localhost:27017`
+* **Redis:** `localhost:6379`
+
+---
+
+## ☁️ AWS Infrastructure as Code (Terraform)
+
+Deploy production-grade AWS infrastructure (S3, RDS PostgreSQL, ECS Cluster) using Terraform:
+
+```bash
+cd infra/terraform
+terraform init
+terraform plan
+terraform apply
+```
+
+---
+
+## 🛠️ Local Development Setup
+
+### 1. Backend Server
+```bash
 cd server
 npm install
-
-# Install Frontend Dependencies
-cd ../client
-npm install
+npm run migrate    # Runs PostgreSQL schema migrations
+npm run seed       # Seeds initial demo projects and tasks
+npm run dev        # Starts server on port 5000
 ```
 
-### 3. Configure Environment Variables
-
-**`server/.env`**:
-```env
-PORT=5000
-DB_HOST=127.0.0.1
-DB_PORT=5432
-DB_USER=postgres
-DB_PASSWORD=your_postgres_password
-DB_NAME=agile_task_manager
-DATABASE_URL=postgresql://postgres:your_postgres_password@127.0.0.1:5432/agile_task_manager
-MONGO_URI=mongodb://127.0.0.1:27017/agile_logs
-JWT_SECRET=your_super_secret_jwt_key
-GOOGLE_CLIENT_ID=your_google_client_id
-```
-
-**`client/.env`**:
-```env
-VITE_API_URL=http://localhost:5000
-VITE_GOOGLE_CLIENT_ID=your_google_client_id
-```
-
-### 4. Run Migrations & Seed Sample Data
-```bash
-cd server
-
-# Run PostgreSQL Migrations & Seed Demo Data
-node scripts/seed.js
-```
-
-### 5. Start Development Servers
-
-In terminal 1 (Backend):
-```bash
-cd server
-npm run dev
-```
-
-In terminal 2 (Frontend):
+### 2. Frontend Client
 ```bash
 cd client
-npm run dev
+npm install
+npm run dev        # Starts Vite dev server on port 5173
 ```
-
-Visit **`http://localhost:5173`** in your browser.
-
----
-
-## 🔑 Pre-Seeded Demo Credentials
-
-| Role | Name | Email | Password |
-| :--- | :--- | :--- | :--- |
-| **Lead Engineer** | Sanskriti Gupta | `sanskriti@flux.dev` | `password123` |
-| **Product Designer** | Aria Chen | `aria@flux.dev` | `password123` |
-| **Backend Architect** | Rohan Mehta | `rohan@flux.dev` | `password123` |
-| **Frontend Specialist**| Priya Nair | `priya@flux.dev` | `password123` |
-
----
-
-## 🧪 Automated Test Suite
-
-The platform includes an automated end-to-end API test suite validating authentication, RBAC authorization, sprint single-active constraints, circular dependency prevention, subtasks CRUD, and global search:
-
-```bash
-cd server
-node tests/api.test.js
-```
-
-**Test Output:**
-```
-🧪 Starting Automated Agile API Tests...
-
-✅ PostgreSQL connected
-✅ Applied migration: 0001_create_tables.sql
-✅ Applied migration: 0002_agile_features.sql
-✅ MongoDB connected
-📡 Test server listening at http://127.0.0.1:50637
-
-▶ 1. Testing Authentication (Signup, Login, Validation)...
-  ✅ Authentication passed
-
-▶ 2. Testing Authorization & RBAC Guard...
-  ✅ Authorization guard passed
-
-▶ 3. Testing Project/Workspace Creation & Membership...
-  ✅ Projects creation & listing passed
-
-▶ 4. Testing Sprint Lifecycle & Single Active Sprint Rule...
-  ✅ Sprint lifecycle & active constraint passed
-
-▶ 5. Testing Task Creation, Story Points, Tags, & Status Updates...
-  ✅ Task creation & updates passed
-
-▶ 6. Testing Task Dependencies & Cycle Prevention...
-  ✅ Task dependencies & cycle checks passed
-
-▶ 7. Testing Subtasks CRUD...
-  ✅ Subtasks operations passed
-
-▶ 8. Testing Global Search & Analytics Endpoints...
-  ✅ Search & Analytics passed
-
-🎉 ALL 8 TEST SUITES PASSED WITH 100% SUCCESS!
-```
-
----
-
-## 📄 License
-This project is open-source and available under the [ISC License](LICENSE).
