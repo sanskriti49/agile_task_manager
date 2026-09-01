@@ -15,6 +15,10 @@ import {
 	User,
 	Hash,
 	AlertCircle,
+	UploadCloud,
+	GitCommit,
+	ExternalLink,
+	FileText,
 } from "lucide-react";
 import Avatar from "../ui/Avatar";
 import { PRIORITY, COLUMNS } from "../../data/constants";
@@ -470,6 +474,133 @@ export default function TicketDetailPanel() {
 									Link
 								</button>
 							</form>
+						)}
+					</div>
+				</div>
+
+				<div className="border-t border-slate-100 dark:border-slate-800 pt-4">
+					<div className="flex items-center justify-between mb-3">
+						<label className="display text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+							<UploadCloud className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+							Cloud Attachments ({selected.attachments?.length || 0})
+						</label>
+						<span className="text-[10px] text-teal-600 dark:text-teal-400 font-mono-ui font-bold">
+							Direct AWS S3
+						</span>
+					</div>
+
+					<div className="space-y-2 font-mono-ui text-xs">
+						{selected.attachments && selected.attachments.length > 0 ? (
+							selected.attachments.map((att) => (
+								<div
+									key={att.id}
+									className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-800"
+								>
+									<div className="flex items-center gap-2 min-w-0">
+										<FileText className="h-4 w-4 text-teal-600 shrink-0" />
+										<div className="min-w-0">
+											<p className="truncate font-semibold text-slate-800 dark:text-slate-200 text-xs">
+												{att.file_name}
+											</p>
+											<p className="text-[10px] text-slate-400">
+												{Math.round((att.file_size || 0) / 1024)} KB • {att.uploader_name || "User"}
+											</p>
+										</div>
+									</div>
+									<div className="flex items-center gap-1 shrink-0">
+										<a
+											href={att.s3_url}
+											target="_blank"
+											rel="noopener noreferrer"
+											className="p-1 text-slate-400 hover:text-teal-600 transition-colors"
+											title="View / Download"
+										>
+											<ExternalLink className="h-3.5 w-3.5" />
+										</a>
+										<button
+											type="button"
+											onClick={() => {
+												if (window.confirm(`Delete ${att.file_name}?`)) {
+													useWorkspaceStore.getState().deleteTaskAttachment(selected.id, att.id);
+												}
+											}}
+											className="p-1 text-slate-400 hover:text-rose-500 transition-colors"
+										>
+											<Trash2 className="h-3.5 w-3.5" />
+										</button>
+									</div>
+								</div>
+							))
+						) : (
+							<p className="text-xs text-slate-400 italic py-1">
+								No attachments uploaded. Directly offloads files to S3 bucket.
+							</p>
+						)}
+
+						<label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-teal-500 bg-slate-50/50 dark:bg-slate-800/40 cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors">
+							<UploadCloud className="h-4 w-4 text-teal-600" />
+							<span>Upload file via S3 Presigned URL</span>
+							<input
+								type="file"
+								className="hidden"
+								onChange={async (e) => {
+									const file = e.target.files?.[0];
+									if (file) {
+										await useWorkspaceStore.getState().uploadTaskAttachment(selected.id, file);
+										e.target.value = "";
+									}
+								}}
+							/>
+						</label>
+					</div>
+				</div>
+
+				<div className="border-t border-slate-100 dark:border-slate-800 pt-4">
+					<div className="flex items-center justify-between mb-3">
+						<label className="display text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+							<GitCommit className="h-3.5 w-3.5 text-indigo-500" />
+							Linked Git Commits ({selected.gitCommits?.length || 0})
+						</label>
+						<button
+							type="button"
+							onClick={() => {
+								useWorkspaceStore.getState().simulateGitCommit(selected.id, {
+									commitHash: Math.random().toString(16).substring(2, 9),
+									commitMessage: `[${selected.task_key || "FLX-1"}] update module logic status:${selected.status === 'done' ? 'in_progress' : 'done'}`,
+									authorName: "Dev Engineer",
+									branch: "main",
+								});
+							}}
+							className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+						>
+							+ Simulate Push
+						</button>
+					</div>
+
+					<div className="space-y-2 font-mono-ui text-xs">
+						{selected.gitCommits && selected.gitCommits.length > 0 ? (
+							selected.gitCommits.map((cm) => (
+								<div
+									key={cm.id}
+									className="p-2.5 rounded-xl bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-200/50 dark:border-indigo-900/30"
+								>
+									<div className="flex items-center justify-between gap-2 mb-1">
+										<span className="font-mono text-[10px] font-bold bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 px-1.5 py-0.5 rounded">
+											{cm.commit_hash}
+										</span>
+										<span className="text-[10px] text-slate-400">
+											{cm.branch || "main"} • {cm.author_name || "Git"}
+										</span>
+									</div>
+									<p className="text-xs text-slate-700 dark:text-slate-300 truncate">
+										{cm.commit_message}
+									</p>
+								</div>
+							))
+						) : (
+							<p className="text-xs text-slate-400 italic py-1">
+								No commits linked. Use <span className="font-bold text-indigo-500">[{selected.task_key || "FLX-1"}]</span> in commit messages to auto-link.
+							</p>
 						)}
 					</div>
 				</div>

@@ -66,10 +66,30 @@ router.post(
 	asyncHandler(taskController.addDependency),
 );
 
-router.delete(
-	"/:taskId/dependencies/:dependencyId",
+const attachmentController = require("../controllers/attachmentController");
+
+router.post(
+	"/:taskId/attachments/presigned-url",
 	requireProjectMember,
-	asyncHandler(taskController.removeDependency),
+	asyncHandler(attachmentController.getPresignedUploadUrl),
+);
+
+router.post(
+	"/:taskId/attachments",
+	requireProjectMember,
+	asyncHandler(attachmentController.recordAttachment),
+);
+
+router.get(
+	"/:taskId/attachments",
+	requireProjectMember,
+	asyncHandler(attachmentController.getTaskAttachments),
+);
+
+router.delete(
+	"/:taskId/attachments/:attachmentId",
+	requireProjectMember,
+	asyncHandler(attachmentController.deleteAttachment),
 );
 
 module.exports = router;
