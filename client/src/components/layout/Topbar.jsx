@@ -147,7 +147,7 @@ export default function Topbar({
 						<button
 							type="button"
 							onClick={() => setIsCommandPaletteOpen(true)}
-							className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-1 py-0.5 font-mono-ui text-[10px] text-slate-400"
+							className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-1 py-0.5 work-sans text-[10px] text-slate-400"
 							title="Open Command Palette"
 						>
 							<Command className="h-2.5 w-2.5" />K
@@ -181,7 +181,7 @@ export default function Topbar({
 				</div>
 
 				{members.length > 0 && (
-					<div className="hidden xl:flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 px-2 py-1 font-mono-ui text-xs">
+					<div className="hidden xl:flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 px-2 py-1 work-sans text-xs">
 						<Users className="h-3 w-3 text-slate-400" />
 						<select
 							value={assigneeFilter}
@@ -199,7 +199,7 @@ export default function Topbar({
 				)}
 
 				{sprints.length > 0 && (
-					<div className="hidden sm:flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 px-2 py-1 font-mono-ui text-xs">
+					<div className="hidden sm:flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/80 px-2 py-1 work-sans text-xs">
 						<Flame className="h-3 w-3 text-amber-500" />
 						<select
 							value={sprintFilter}
@@ -222,7 +222,7 @@ export default function Topbar({
 					<button
 						type="button"
 						onClick={clearFilters}
-						className="font-mono-ui text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline"
+						className="work-sans text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline"
 					>
 						Clear
 					</button>

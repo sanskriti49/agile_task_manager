@@ -73,7 +73,7 @@ export function PricingSection() {
 							}`}
 						>
 							{tier.highlight && (
-								<span className="absolute -top-3 left-1/2 -translate-x-1/2 font-mono-ui rounded-full bg-teal-500 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">
+								<span className="absolute -top-3 left-1/2 -translate-x-1/2 work-sans rounded-full bg-teal-500 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">
 									Most Popular
 								</span>
 							)}
@@ -91,7 +91,7 @@ export function PricingSection() {
 									{tier.price}
 								</span>
 								<span
-									className={`font-mono-ui text-xs ${tier.highlight ? "text-slate-400" : "text-slate-500"}`}
+									className={`work-sans text-xs ${tier.highlight ? "text-slate-400" : "text-slate-500"}`}
 								>
 									{tier.cadence}
 								</span>

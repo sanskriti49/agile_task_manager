@@ -73,7 +73,7 @@ export default function NotificationBell() {
 			>
 				<Bell className="h-4 w-4" />
 				{unreadCount > 0 && (
-					<span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-rose-500 px-1 font-mono-ui text-[10px] font-bold text-white shadow-xs animate-pulse">
+					<span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-rose-500 px-1 work-sans text-[10px] font-bold text-white shadow-xs animate-pulse">
 						{unreadCount > 9 ? "9+" : unreadCount}
 					</span>
 				)}
@@ -87,7 +87,7 @@ export default function NotificationBell() {
 								Notifications
 							</span>
 							{unreadCount > 0 && (
-								<span className="rounded-full bg-teal-100 dark:bg-teal-950 px-2 py-0.5 font-mono-ui text-[10px] font-bold text-teal-700 dark:text-teal-400">
+								<span className="rounded-full bg-teal-100 dark:bg-teal-950 px-2 py-0.5 work-sans text-[10px] font-bold text-teal-700 dark:text-teal-400">
 									{unreadCount} new
 								</span>
 							)}
@@ -106,7 +106,7 @@ export default function NotificationBell() {
 
 					<div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60">
 						{notifications.length === 0 ? (
-							<div className="p-8 text-center text-slate-400 dark:text-slate-500 font-mono-ui text-xs">
+							<div className="p-8 text-center text-slate-400 dark:text-slate-500 work-sans text-xs">
 								You're all caught up! No notifications.
 							</div>
 						) : (
@@ -137,7 +137,7 @@ export default function NotificationBell() {
 												<p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
 													{n.title}
 												</p>
-												<span className="font-mono-ui text-[10px] text-slate-400 dark:text-slate-500 shrink-0">
+												<span className="work-sans text-[10px] text-slate-400 dark:text-slate-500 shrink-0">
 													{n.created_at
 														? new Date(n.created_at).toLocaleTimeString([], {
 																hour: "2-digit",

@@ -20,6 +20,15 @@ export default function CreateSprintModal() {
 	);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
+	React.useEffect(() => {
+		if (!isOpen) return;
+		const handleKeyDown = (e) => {
+			if (e.key === "Escape") setIsOpen(false);
+		};
+		window.addEventListener("keydown", handleKeyDown);
+		return () => window.removeEventListener("keydown", handleKeyDown);
+	}, [isOpen, setIsOpen]);
+
 	if (!isOpen) return null;
 
 	const handleSubmit = async (e) => {
@@ -75,7 +84,7 @@ export default function CreateSprintModal() {
 					</button>
 				</div>
 
-				<form onSubmit={handleSubmit} className="space-y-4 mt-4 font-mono-ui">
+				<form onSubmit={handleSubmit} className="space-y-4 mt-4 work-sans">
 					<div>
 						<label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
 							Sprint Name *

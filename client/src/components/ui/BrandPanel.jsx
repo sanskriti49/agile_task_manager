@@ -48,7 +48,7 @@ function MiniBoardPreview() {
 				<span className="h-2 w-2 rounded-full bg-rose-300/80" />
 				<span className="h-2 w-2 rounded-full bg-amber-300/80" />
 				<span className="h-2 w-2 rounded-full bg-teal-400/80" />
-				<span className="font-mono-ui ml-2 text-[10px] text-slate-400">
+				<span className="work-sans ml-2 text-[10px] text-slate-400">
 					workspace / product-team
 				</span>
 			</div>
@@ -56,7 +56,7 @@ function MiniBoardPreview() {
 				{cols.map((col) => (
 					<div key={col.name}>
 						<div className="mb-2 flex items-center gap-1.5">
-							<span className="font-mono-ui text-[10px] text-slate-400">
+							<span className="work-sans text-[10px] text-slate-400">
 								{col.name}
 							</span>
 							{col.name === "In Progress" && (
@@ -74,7 +74,7 @@ function MiniBoardPreview() {
 									key={c.id}
 									className="rounded-lg bg-white/[0.04] ring-1 ring-white/10 p-2.5"
 								>
-									<div className="font-mono-ui text-[10px] text-slate-500">
+									<div className="work-sans text-[10px] text-slate-500">
 										{c.id}
 									</div>
 									<div className="mt-1.5 h-2 w-3/4 rounded bg-white/15" />
@@ -127,11 +127,11 @@ export default function BrandPanel({ headline, sub }) {
 						<span className="h-6 w-6 rounded-full bg-sky-500 ring-2 ring-slate-900" />
 						<span className="h-6 w-6 rounded-full bg-emerald-500 ring-2 ring-slate-900" />
 					</div>
-					<span className="font-mono-ui text-[11px] text-slate-400">
+					<span className="work-sans text-[11px] text-slate-400">
 						1,480 teams shipping this week
 					</span>
 				</div>
-				<span className="font-mono-ui text-[11px] text-slate-500">
+				<span className="work-sans text-[11px] text-slate-500">
 					2026 · live
 				</span>
 			</div>

@@ -25,7 +25,7 @@ const FOCUS_RING =
 
 function FieldLabel({ children }) {
 	return (
-		<span className="font-mono-ui text-[11px] font-medium uppercase tracking-wide text-slate-500">
+		<span className="work-sans text-[11px] font-medium uppercase tracking-wide text-slate-500">
 			{children}
 		</span>
 	);
@@ -54,7 +54,7 @@ function TextField({
 					onChange={onChange}
 					placeholder={placeholder}
 					autoComplete={autoComplete}
-					className={`font-mono-ui w-full rounded-lg border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 transition-colors hover:border-stone-300 focus:border-teal-600 ${FOCUS_RING}`}
+					className={`work-sans w-full rounded-lg border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 transition-colors hover:border-stone-300 focus:border-teal-600 ${FOCUS_RING}`}
 				/>
 				{trailing}
 			</div>
@@ -77,7 +77,7 @@ function PasswordField({
 				<FieldLabel>{label}</FieldLabel>
 				<Link
 					to="/forgot"
-					className="font-mono-ui text-[11px] font-medium text-teal-600 hover:text-teal-700"
+					className="work-sans text-[11px] font-medium text-teal-600 hover:text-teal-700"
 				>
 					Forgot?
 				</Link>
@@ -91,7 +91,7 @@ function PasswordField({
 					onChange={onChange}
 					placeholder={placeholder}
 					autoComplete={autoComplete}
-					className={`font-mono-ui w-full rounded-lg border border-stone-200 bg-white py-2.5 pl-9 pr-10 text-sm text-stone-800 placeholder:text-stone-400 transition-colors hover:border-stone-300 focus:border-teal-600 ${FOCUS_RING}`}
+					className={`work-sans w-full rounded-lg border border-stone-200 bg-white py-2.5 pl-9 pr-10 text-sm text-stone-800 placeholder:text-stone-400 transition-colors hover:border-stone-300 focus:border-teal-600 ${FOCUS_RING}`}
 				/>
 				<button
 					type="button"
@@ -188,7 +188,7 @@ function Divider() {
 	return (
 		<div className="flex items-center gap-3 py-1">
 			<span className="h-px flex-1 bg-stone-200" />
-			<span className="font-mono-ui text-[11px] uppercase tracking-wide text-stone-400">
+			<span className="work-sans text-[11px] uppercase tracking-wide text-stone-400">
 				or
 			</span>
 			<span className="h-px flex-1 bg-stone-200" />
@@ -247,7 +247,7 @@ export function LoginPage() {
 			<div className="lg:hidden mb-6 flex items-center justify-start">
 				<Logo to="/" variant="light" className="w-8 h-8" showText={true} />
 			</div>
-			<span className="font-mono-ui text-[11px] font-medium uppercase tracking-wide text-teal-600">
+			<span className="work-sans text-[11px] font-medium uppercase tracking-wide text-teal-600">
 				Authenticate
 			</span>
 			<h1 className="font-display mt-2 text-3xl font-semibold tracking-tight text-stone-900">
@@ -405,7 +405,7 @@ export function SignupPage() {
 			<div className="lg:hidden mb-6 flex items-center justify-start">
 				<Logo to="/" variant="light" className="w-8 h-8" showText={true} />
 			</div>
-			<span className="font-mono-ui inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-teal-600">
+			<span className="work-sans inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-teal-600">
 				<Sparkles className="h-3.5 w-3.5" />
 				Claim Access
 			</span>
@@ -462,7 +462,7 @@ export function SignupPage() {
 								<SegmentedMeter progress={score} segments={8} />
 							</div>
 							<span
-								className={`font-mono-ui text-[11px] font-medium ${
+								className={`work-sans text-[11px] font-medium ${
 									score < 34
 										? "text-rose-600"
 										: score < 67
@@ -544,7 +544,7 @@ export function SignupPage() {
 				initialTab={modalTab}
 			/>
 
-			<p className="font-mono-ui mt-8 text-center text-[11px] text-stone-400">
+			<p className="work-sans mt-8 text-center text-[11px] text-stone-400">
 				Free for teams of up to five · No credit card required
 			</p>
 		</AuthShell>

@@ -10,7 +10,7 @@ export default function AuthShell({ children, panel }) {
         @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
         .sy-root { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
         .sy-root .font-display { font-family: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif; }
-        .sy-root .font-mono-ui { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+        .sy-root .work-sans { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
         @media (prefers-reduced-motion: reduce) { .sy-root * { transition: none !important; animation: none !important; } }
       `}</style>
 

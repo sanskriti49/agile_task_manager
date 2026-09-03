@@ -32,8 +32,9 @@ html.dark {
 .inter {
 	font-family: "Inter", ui-sans-serif, sans-serif;
 }
-.work-sans {
-	font-family: "Work Sans", ui-sans-serif;
+.work-sans,
+.font-mono-ui {
+	font-family: "Work Sans", ui-sans-serif, sans-serif;
 }
 .hubot-sans {
 	font-family: "Hubot Sans", ui-sans-serif;

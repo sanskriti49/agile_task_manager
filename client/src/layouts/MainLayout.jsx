@@ -39,6 +39,28 @@ export default function MainLayout() {
 	}, [initTheme]);
 
 	useEffect(() => {
+		const handleKeyDown = (e) => {
+			if (e.key === "Escape") {
+				const store = useWorkspaceStore.getState();
+				if (store.isCommandPaletteOpen) store.setIsCommandPaletteOpen(false);
+				else if (store.isShortcutsOpen) store.setIsShortcutsOpen(false);
+				else if (store.isGitModalOpen) store.setIsGitModalOpen(false);
+				else if (store.isArchitectureModalOpen) store.setIsArchitectureModalOpen(false);
+				else if (store.isCreateWorkspaceModalOpen) store.setIsCreateWorkspaceModalOpen(false);
+				else if (store.isCreateSprintModalOpen) store.setIsCreateSprintModalOpen(false);
+				else if (store.isWipLimitModalOpen) store.setIsWipLimitModalOpen(false);
+				else if (store.isTimeTravelOpen) store.setIsTimeTravelOpen(false);
+				else if (store.isAiDecomposeOpen) store.setIsAiDecomposeOpen(false);
+				else if (store.newTicketCol !== null) store.setNewTicketCol(null);
+				else if (store.selectedTicket) store.setSelectedTicket(null);
+				else if (store.activityOpen) store.setActivityOpen(false);
+			}
+		};
+		window.addEventListener("keydown", handleKeyDown);
+		return () => window.removeEventListener("keydown", handleKeyDown);
+	}, []);
+
+	useEffect(() => {
 		if (isFirstRender.current) {
 			isFirstRender.current = false;
 			return;

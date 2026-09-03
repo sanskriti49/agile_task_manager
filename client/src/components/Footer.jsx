@@ -10,7 +10,7 @@ import Logo from "./ui/Logo";
 
 export default function Footer({ PRODUCT_NAME = "Flux" }) {
 	return (
-		<footer className="relative mt-auto border-t border-slate-200/80 bg-white/80 backdrop-blur-sm shadow-[0_-1px_2px_rgba(0,0,0,0.02)] font-mono-ui">
+		<footer className="relative mt-auto border-t border-slate-200/80 bg-white/80 backdrop-blur-sm shadow-[0_-1px_2px_rgba(0,0,0,0.02)] work-sans">
 			<div className="absolute -top-px left-0 right-0 h-px bg-gradient-to-r from-transparent via-teal-400/40 to-transparent" />
 
 			<div className="max-w-6xl mx-auto px-6 py-10">

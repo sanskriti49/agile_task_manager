@@ -117,7 +117,7 @@ export default function AppLoader({
 
 	if (fullScreen) {
 		return (
-			<div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-xs text-slate-900 dark:text-slate-100 font-mono-ui">
+			<div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-xs text-slate-900 dark:text-slate-100 work-sans">
 				{renderSpinner()}
 				{text && (
 					<p className="display mt-4 text-sm sm:text-base font-bold tracking-tight text-slate-700 dark:text-slate-200 animate-pulse">

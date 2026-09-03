@@ -79,7 +79,7 @@ function WorkspaceCard({ ws }) {
 			</div>
 
 			<div className="mt-4">
-				<div className="mb-1.5 flex items-center justify-between font-mono-ui">
+				<div className="mb-1.5 flex items-center justify-between work-sans">
 					<span className="onest text-xs font-medium text-slate-500">
 						Completion
 					</span>
@@ -139,7 +139,7 @@ function EmptyState() {
 			<h3 className="display text-lg font-bold text-slate-800 dark:text-slate-200">
 				No workspaces yet
 			</h3>
-			<p className="mt-1 text-sm text-slate-500 dark:text-slate-400 font-mono-ui">
+			<p className="mt-1 text-sm text-slate-500 dark:text-slate-400 work-sans">
 				Create your first project workspace to get started.
 			</p>
 			<button
@@ -197,7 +197,7 @@ export default function WorkspacesDashboard() {
 						<h1 className="display mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
 							Command Center
 						</h1>
-						<p className="onest mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-mono-ui">
+						<p className="onest mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400 work-sans">
 							{workspaces.length} workspace{workspaces.length !== 1 ? "s" : ""}{" "}
 							· {totalTickets} total tasks
 						</p>
@@ -222,7 +222,7 @@ export default function WorkspacesDashboard() {
 					</div>
 				</div>
 
-				<div className="mt-6 onest grid grid-cols-2 gap-3 sm:flex sm:gap-0 sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200/80 dark:sm:border-slate-800 sm:divide-x sm:divide-slate-200/80 dark:sm:divide-slate-800 bg-white dark:bg-slate-900 shadow-2xs font-mono-ui">
+				<div className="mt-6 onest grid grid-cols-2 gap-3 sm:flex sm:gap-0 sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200/80 dark:sm:border-slate-800 sm:divide-x sm:divide-slate-200/80 dark:sm:divide-slate-800 bg-white dark:bg-slate-900 shadow-2xs work-sans">
 					<StatSegment
 						icon={LayoutGrid}
 						label="Workspaces"

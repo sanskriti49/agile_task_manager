@@ -57,7 +57,7 @@ export default function TimeTravelModal() {
 						<div>
 							<h3 className="font-display text-lg font-bold text-stone-900 flex items-center gap-2">
 								Time-Travel Audit Replay Engine
-								<span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono-ui text-[10px] font-semibold text-emerald-700">
+								<span className="rounded-full bg-emerald-100 px-2 py-0.5 work-sans text-[10px] font-semibold text-emerald-700">
 									MongoDB Stream
 								</span>
 							</h3>
@@ -76,7 +76,7 @@ export default function TimeTravelModal() {
 				</div>
 
 				<div className="my-6 rounded-xl border border-teal-200 bg-teal-50/60 p-4">
-					<div className="flex items-center justify-between font-mono-ui text-xs text-teal-800 mb-2">
+					<div className="flex items-center justify-between work-sans text-xs text-teal-800 mb-2">
 						<span className="font-semibold uppercase tracking-wider flex items-center gap-1.5">
 							<Database className="h-3.5 w-3.5" />
 							Event #{maxSteps - stepIndex + 1} of {maxSteps + 1}
@@ -92,7 +92,7 @@ export default function TimeTravelModal() {
 							</span>{" "}
 							{currentEvent?.ticketId}
 						</p>
-						<p className="text-xs text-stone-600 font-mono-ui">
+						<p className="text-xs text-stone-600 work-sans">
 							Detail:{" "}
 							<span className="font-semibold text-teal-900">
 								{currentEvent?.detail}
@@ -105,7 +105,7 @@ export default function TimeTravelModal() {
 				</div>
 
 				<div className="space-y-3">
-					<div className="flex items-center justify-between text-xs font-mono-ui font-semibold text-stone-600">
+					<div className="flex items-center justify-between text-xs work-sans font-semibold text-stone-600">
 						<span>Latest Event</span>
 						<span>Oldest Event</span>
 					</div>
@@ -123,7 +123,7 @@ export default function TimeTravelModal() {
 					<div className="flex items-center gap-2">
 						<button
 							onClick={handlePlayToggle}
-							className={`flex items-center gap-1.5 rounded-lg px-4 py-2 font-mono-ui text-xs font-semibold text-white transition-colors ${
+							className={`flex items-center gap-1.5 rounded-lg px-4 py-2 work-sans text-xs font-semibold text-white transition-colors ${
 								isPlaying
 									? "bg-amber-600 hover:bg-amber-700"
 									: "bg-teal-600 hover:bg-teal-700"
@@ -138,7 +138,7 @@ export default function TimeTravelModal() {
 						</button>
 						<button
 							onClick={() => setStepIndex(activityLog.length - 1)}
-							className="flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 font-mono-ui text-xs font-medium text-stone-700 hover:bg-stone-100"
+							className="flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 work-sans text-xs font-medium text-stone-700 hover:bg-stone-100"
 						>
 							<RotateCcw className="h-3.5 w-3.5 text-stone-500" />
 							Reset to Latest

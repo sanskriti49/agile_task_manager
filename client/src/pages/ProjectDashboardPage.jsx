@@ -98,12 +98,12 @@ export default function ProjectDashboardPage() {
 						<h1 className="display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
 							{currentWorkspace?.name || "Project"} Analytics
 						</h1>
-						<p className="work-sans text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono-ui">
+						<p className="work-sans text-xs text-slate-500 dark:text-slate-400 mt-1 work-sans">
 							Real-time delivery KPIs, workflow bottlenecks, lead times, and velocity charts
 						</p>
 					</div>
 
-					<div className="flex items-center gap-2 font-mono-ui">
+					<div className="flex items-center gap-2 work-sans">
 						<button
 							onClick={() => projectId && fetchProjectAnalytics(projectId)}
 							className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-2xs"
@@ -120,7 +120,7 @@ export default function ProjectDashboardPage() {
 					</div>
 				</div>
 
-				<div className="grid grid-cols-2 lg:grid-cols-4 gap-4 my-6 font-mono-ui">
+				<div className="grid grid-cols-2 lg:grid-cols-4 gap-4 my-6 work-sans">
 					<div className="onest bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
 						<div className="flex items-center justify-between text-indigo-600 dark:text-indigo-400 mb-2">
 							<span className="text-xs font-bold uppercase tracking-wider">
@@ -207,7 +207,7 @@ export default function ProjectDashboardPage() {
 					</div>
 				</div>
 
-				<section className="mb-8 font-mono-ui">
+				<section className="mb-8 work-sans">
 					<div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-2xs">
 						<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
 							<div className="flex items-center gap-2.5">
@@ -356,7 +356,7 @@ export default function ProjectDashboardPage() {
 						)}
 					</div>
 				{/* 🚀 Predictive Sprint Rollover Risk & DORA Agile Performance */}
-				<div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8 font-mono-ui">
+				<div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8 work-sans">
 					{/* Sprint Rollover Risk Card */}
 					<div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-2xs">
 						<div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
@@ -439,7 +439,7 @@ export default function ProjectDashboardPage() {
 								</div>
 							</div>
 						) : (
-							<div className="py-8 text-center text-xs text-slate-400 font-mono-ui">
+							<div className="py-8 text-center text-xs text-slate-400 work-sans">
 								No active sprint found. Start an active sprint from the Sprint Manager to enable live predictive rollover telemetry.
 							</div>
 						)}
@@ -461,7 +461,7 @@ export default function ProjectDashboardPage() {
 									</p>
 								</div>
 							</div>
-							<span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 font-mono-ui bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded">
+							<span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 work-sans bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded">
 								Live Telemetry
 							</span>
 						</div>
@@ -515,7 +515,7 @@ export default function ProjectDashboardPage() {
 				</div>
 				</section>
 
-				<div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6 font-mono-ui">
+				<div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6 work-sans">
 					<div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs">
 						<div className="flex items-center justify-between mb-4">
 							<div className="flex items-center gap-2">
@@ -530,7 +530,7 @@ export default function ProjectDashboardPage() {
 						</div>
 
 						{completedOverTime.length === 0 ? (
-							<div className="py-12 text-center text-xs text-slate-400 font-mono-ui">
+							<div className="py-12 text-center text-xs text-slate-400 work-sans">
 								No tasks marked done in the last 14 days. Complete issues to visualize delivery velocity!
 							</div>
 						) : (

@@ -249,14 +249,14 @@ export default function CommandPalette() {
 						placeholder="Type a command or search tasks, projects..."
 						className="flex-1 bg-transparent text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none"
 					/>
-					<kbd className="hidden sm:inline-block px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono-ui text-[10px] text-slate-400">
+					<kbd className="hidden sm:inline-block px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 work-sans text-[10px] text-slate-400">
 						ESC to close
 					</kbd>
 				</div>
 
 				<div className="max-h-96 overflow-y-auto p-2 divide-y divide-slate-100/50 dark:divide-slate-800/40">
 					{filteredItems.length === 0 ? (
-						<div className="py-12 text-center text-xs text-slate-400 font-mono-ui">
+						<div className="py-12 text-center text-xs text-slate-400 work-sans">
 							No matching commands or items found for "{query}".
 						</div>
 					) : (
@@ -303,7 +303,7 @@ export default function CommandPalette() {
 
 									<div className="flex items-center gap-2 shrink-0">
 										<span
-											className={`text-[10px] font-mono-ui uppercase tracking-wide px-1.5 py-0.5 rounded ${
+											className={`text-[10px] work-sans uppercase tracking-wide px-1.5 py-0.5 rounded ${
 												isSelected
 													? "bg-white/20 text-white"
 													: "bg-slate-100 dark:bg-slate-800 text-slate-400"
@@ -313,7 +313,7 @@ export default function CommandPalette() {
 										</span>
 										{item.shortcut && (
 											<kbd
-												className={`px-1.5 py-0.5 rounded text-[10px] font-mono-ui font-bold ${
+												className={`px-1.5 py-0.5 rounded text-[10px] work-sans font-bold ${
 													isSelected
 														? "bg-white/20 text-white"
 														: "bg-slate-100 dark:bg-slate-800 text-slate-500"

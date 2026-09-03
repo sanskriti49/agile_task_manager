@@ -59,7 +59,7 @@ export default function Sidebar() {
 
 	return (
 		<aside
-			className={`relative z-40 flex h-full shrink-0 flex-col gap-2 border-r border-slate-800/80 bg-slate-950/95 py-4 backdrop-blur-xl transition-[width] duration-300 ease-in-out font-mono-ui ${
+			className={`relative z-40 flex h-full shrink-0 flex-col gap-2 border-r border-slate-800/80 bg-slate-950/95 py-4 backdrop-blur-xl transition-[width] duration-300 ease-in-out work-sans ${
 				isExpanded ? "w-64 px-3" : "w-16 items-center px-0"
 			}`}
 		>
@@ -318,7 +318,7 @@ export default function Sidebar() {
 					}`}
 				>
 					<div className="flex items-center gap-2.5 min-w-0">
-						<div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-600 font-mono-ui text-xs font-bold text-white shadow-xs">
+						<div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-600 work-sans text-xs font-bold text-white shadow-xs">
 							{currentUserFirstName.slice(0, 2).toUpperCase()}
 						</div>
 						{isExpanded && (

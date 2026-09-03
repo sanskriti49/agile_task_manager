@@ -17,6 +17,15 @@ export default function WipLimitModal() {
 		done: wipLimits.done || 30,
 	});
 
+	React.useEffect(() => {
+		if (!isOpen) return;
+		const handleKeyDown = (e) => {
+			if (e.key === "Escape") setIsOpen(false);
+		};
+		window.addEventListener("keydown", handleKeyDown);
+		return () => window.removeEventListener("keydown", handleKeyDown);
+	}, [isOpen, setIsOpen]);
+
 	if (!isOpen || !currentWorkspace) return null;
 
 	const handleSave = async () => {

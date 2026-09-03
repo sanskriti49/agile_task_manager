@@ -232,7 +232,7 @@ export default function Board() {
 				setSprintFilter={setSprintFilter}
 			/>
 
-			<div className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 bg-white/60 dark:bg-slate-900/60 border-b border-slate-200/80 dark:border-slate-800 backdrop-blur-md font-mono-ui text-xs">
+			<div className="flex flex-wrap items-center justify-between gap-3 px-6 py-2.5 bg-white/60 dark:bg-slate-900/60 border-b border-slate-200/80 dark:border-slate-800 backdrop-blur-md work-sans text-xs">
 				<div className="flex items-center gap-3">
 					{activeSprint ? (
 						<Link

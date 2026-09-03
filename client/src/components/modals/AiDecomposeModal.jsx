@@ -118,7 +118,7 @@ export default function AiDecomposeModal() {
 							<h3 className="font-display text-lg font-bold text-stone-900">
 								AI Sprint Copilot
 							</h3>
-							<p className="text-xs text-stone-500 font-mono-ui">
+							<p className="text-xs text-stone-500 work-sans">
 								Gemini 2.5 Auto-Decomposition & Estimation
 							</p>
 						</div>
@@ -141,7 +141,7 @@ export default function AiDecomposeModal() {
 							value={prompt}
 							onChange={(e) => setPrompt(e.target.value)}
 							placeholder="Describe the feature you want to decompose..."
-							className="w-full rounded-lg border border-stone-200 p-3 text-xs text-stone-800 focus:border-indigo-600 focus:outline-none focus:ring-1 focus:ring-indigo-600 font-mono-ui"
+							className="w-full rounded-lg border border-stone-200 p-3 text-xs text-stone-800 focus:border-indigo-600 focus:outline-none focus:ring-1 focus:ring-indigo-600 work-sans"
 						/>
 					</div>
 
@@ -165,7 +165,7 @@ export default function AiDecomposeModal() {
 
 					{subtasks && (
 						<div className="mt-4 space-y-3">
-							<span className="font-mono-ui text-xs font-bold uppercase tracking-wider text-indigo-900">
+							<span className="work-sans text-xs font-bold uppercase tracking-wider text-indigo-900">
 								Generated Actionable Sub-tasks:
 							</span>
 							<div className="space-y-2 max-h-56 overflow-y-auto pr-1">
@@ -178,7 +178,7 @@ export default function AiDecomposeModal() {
 											<p className="text-xs font-semibold text-stone-900 leading-snug">
 												{task.title}
 											</p>
-											<div className="flex items-center gap-2 text-[10px] font-mono-ui text-stone-500">
+											<div className="flex items-center gap-2 text-[10px] work-sans text-stone-500">
 												<span className="rounded bg-indigo-100 px-1.5 py-0.5 text-indigo-700 font-bold">
 													{task.storyPoints} Story Pts
 												</span>

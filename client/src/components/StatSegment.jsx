@@ -11,12 +11,12 @@ export function StatSegment({ icon: Icon, label, value, emphasized }) {
 		>
 			<div className="flex items-center gap-1.5 text-slate-400 dark:text-slate-500">
 				<Icon className="h-3.5 w-3.5" />
-				<span className="font-mono-ui text-xs font-semibold uppercase tracking-wide">
+				<span className="work-sans text-xs font-semibold uppercase tracking-wide">
 					{label}
 				</span>
 			</div>
 			<p
-				className={`font-mono-ui mt-1.5 text-2xl font-bold ${
+				className={`work-sans mt-1.5 text-2xl font-bold ${
 					emphasized
 						? "text-teal-600 dark:text-teal-400"
 						: "text-slate-900 dark:text-slate-100"

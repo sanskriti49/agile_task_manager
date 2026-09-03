@@ -25,6 +25,15 @@ export default function GitIntegrationModal() {
 	const [copiedKey, setCopiedKey] = useState(null);
 	const [simulating, setSimulating] = useState(false);
 
+	React.useEffect(() => {
+		if (!isOpen) return;
+		const handleKeyDown = (e) => {
+			if (e.key === "Escape") setIsOpen(false);
+		};
+		window.addEventListener("keydown", handleKeyDown);
+		return () => window.removeEventListener("keydown", handleKeyDown);
+	}, [isOpen, setIsOpen]);
+
 	if (!isOpen) return null;
 
 	const taskKey = selectedTicket?.task_key || "FLX-101";
@@ -64,7 +73,7 @@ export default function GitIntegrationModal() {
 	};
 
 	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md font-mono-ui animate-in fade-in duration-200">
+		<div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md work-sans animate-in fade-in duration-200">
 			<div className="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col">
 				
 				{/* Top Header */}

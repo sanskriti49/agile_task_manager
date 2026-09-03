@@ -48,7 +48,7 @@ export default function ActivityDrawer({
 
 			<div className="overflow-y-auto h-[calc(100%-4.25rem)] px-4 py-3 space-y-4">
 				{safeActivity.length === 0 ? (
-					<div className="onest text-center py-10 text-slate-400 text-xs font-mono-ui">
+					<div className="onest text-center py-10 text-slate-400 text-xs work-sans">
 						No activity recorded yet.
 					</div>
 				) : (
@@ -89,7 +89,7 @@ export default function ActivityDrawer({
 											{detailText}
 										</p>
 									)}
-									<p className="font-mono-ui text-[10px] text-slate-400 mt-0.5">
+									<p className="work-sans text-[10px] text-slate-400 mt-0.5">
 										{displayTime}
 									</p>
 								</div>

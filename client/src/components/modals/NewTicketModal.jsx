@@ -106,7 +106,7 @@ function MetaButton({ active, onClick, children }) {
 		<button
 			type="button"
 			onClick={onClick}
-			className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[12px] font-mono-ui font-medium border transition-all duration-150 outline-none ${
+			className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[12px] work-sans font-medium border transition-all duration-150 outline-none ${
 				active
 					? "bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300 shadow-2xs"
 					: "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600"
@@ -127,7 +127,7 @@ function PopoverPanel({ children, width = "w-44", align = "left" }) {
 		<div
 			className={`absolute ${
 				align === "right" ? "right-0" : "left-0"
-			} bottom-[calc(100%+6px)] ${width} max-h-56 overflow-auto bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 z-30 font-mono-ui`}
+			} bottom-[calc(100%+6px)] ${width} max-h-56 overflow-auto bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 z-30 work-sans`}
 		>
 			{children}
 		</div>
@@ -294,7 +294,7 @@ export default function NewTicketModal() {
 				<div className="h-1 brand-gradient rounded-t-2xl shrink-0" />
 
 				<div className="p-5 pb-4">
-					<div className="flex items-center justify-between mb-3 font-mono-ui">
+					<div className="flex items-center justify-between mb-3 work-sans">
 						<div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
 							<span className={`h-2 w-2 rounded-full ${colMeta?.dot}`} />
 							<span>
@@ -313,7 +313,7 @@ export default function NewTicketModal() {
 						</button>
 					</div>
 
-					<div className="flex items-center gap-1.5 mb-3 flex-wrap font-mono-ui">
+					<div className="flex items-center gap-1.5 mb-3 flex-wrap work-sans">
 						{TEMPLATES.map((tpl) => {
 							const Icon = tpl.icon;
 							return (
@@ -344,7 +344,7 @@ export default function NewTicketModal() {
 							onChange={(e) => setDescription(e.target.value)}
 							placeholder="Add description, acceptance criteria, or context..."
 							rows={3}
-							className="w-full font-mono-ui text-xs text-slate-600 dark:text-slate-300 placeholder:text-slate-400 outline-none resize-none leading-relaxed bg-transparent"
+							className="w-full work-sans text-xs text-slate-600 dark:text-slate-300 placeholder:text-slate-400 outline-none resize-none leading-relaxed bg-transparent"
 						/>
 					</div>
 
@@ -353,7 +353,7 @@ export default function NewTicketModal() {
 							{tags.map((t) => (
 								<span
 									key={t}
-									className="font-mono-ui inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-md text-[11px] font-semibold bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 border border-teal-200/60 dark:border-teal-800/60"
+									className="work-sans inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-md text-[11px] font-semibold bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 border border-teal-200/60 dark:border-teal-800/60"
 								>
 									{t}
 									<button
@@ -418,7 +418,7 @@ export default function NewTicketModal() {
 									<span
 										className={`h-4 w-4 rounded-full ${avatarColor(
 											assigneeName,
-										)} font-mono-ui text-[9px] font-bold text-white flex items-center justify-center shrink-0`}
+										)} work-sans text-[9px] font-bold text-white flex items-center justify-center shrink-0`}
 									>
 										{initials(assigneeName)}
 									</span>
@@ -460,7 +460,7 @@ export default function NewTicketModal() {
 											<span
 												className={`h-4 w-4 rounded-full ${avatarColor(
 													m.name,
-												)} font-mono-ui text-[9px] font-bold text-white flex items-center justify-center shrink-0`}
+												)} work-sans text-[9px] font-bold text-white flex items-center justify-center shrink-0`}
 											>
 												{initials(m.name)}
 											</span>
@@ -502,7 +502,7 @@ export default function NewTicketModal() {
 												setDue(null);
 												setOpenPopover(null);
 											}}
-											className="w-full text-left px-2.5 py-1.5 font-mono-ui text-xs font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg mt-1"
+											className="w-full text-left px-2.5 py-1.5 work-sans text-xs font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg mt-1"
 										>
 											Clear date
 										</button>
@@ -511,7 +511,7 @@ export default function NewTicketModal() {
 							)}
 						</div>
 
-						<div className="flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 font-mono-ui text-xs text-slate-700 dark:text-slate-200">
+						<div className="flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 work-sans text-xs text-slate-700 dark:text-slate-200">
 							<span className="text-slate-400 text-[10px] uppercase font-bold">
 								Pts:
 							</span>
@@ -550,7 +550,7 @@ export default function NewTicketModal() {
 											}
 										}}
 										placeholder="Label + Press Enter"
-										className="w-full font-mono-ui text-xs rounded-lg bg-slate-100 dark:bg-slate-700 px-3 py-1.5 outline-none focus:ring-2 focus:ring-teal-200 dark:focus:ring-teal-800"
+										className="w-full work-sans text-xs rounded-lg bg-slate-100 dark:bg-slate-700 px-3 py-1.5 outline-none focus:ring-2 focus:ring-teal-200 dark:focus:ring-teal-800"
 									/>
 								</PopoverPanel>
 							)}
@@ -558,7 +558,7 @@ export default function NewTicketModal() {
 					</div>
 				</div>
 
-				<div className="flex items-center justify-between gap-3 px-5 py-3.5 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-800 font-mono-ui text-xs shrink-0">
+				<div className="flex items-center justify-between gap-3 px-5 py-3.5 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-800 work-sans text-xs shrink-0">
 					<span className="hidden sm:flex items-center gap-1 text-[11px] text-slate-400">
 						<kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
 							Ctrl

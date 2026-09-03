@@ -142,7 +142,7 @@ export default function TicketDetailPanel() {
 		>
 			<div className="h-1 brand-gradient shrink-0" />
 
-			<div className="h-16 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between px-6 gap-3 shrink-0 bg-slate-50/50 dark:bg-slate-950/40 font-mono-ui">
+			<div className="h-16 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between px-6 gap-3 shrink-0 bg-slate-50/50 dark:bg-slate-950/40 work-sans">
 				<div className="flex items-center gap-2">
 					<span className="text-xs font-bold text-slate-400 dark:text-slate-500">
 						{selected.task_key || selected.id.slice(0, 7)}
@@ -197,7 +197,7 @@ export default function TicketDetailPanel() {
 					)}
 				</div>
 
-				<div className="grid grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 font-mono-ui text-xs">
+				<div className="grid grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 work-sans text-xs">
 					<div>
 						<label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
 							Status
@@ -319,20 +319,20 @@ export default function TicketDetailPanel() {
 								rows={4}
 								value={descDraft}
 								onChange={(e) => setDescDraft(e.target.value)}
-								className="w-full text-xs font-mono-ui rounded-xl border border-teal-500 bg-teal-50/20 dark:bg-teal-950/20 p-3 text-slate-800 dark:text-slate-200 outline-none"
+								className="w-full text-xs work-sans rounded-xl border border-teal-500 bg-teal-50/20 dark:bg-teal-950/20 p-3 text-slate-800 dark:text-slate-200 outline-none"
 							/>
 							<div className="flex justify-end gap-2">
 								<button
 									type="button"
 									onClick={() => setIsEditingDesc(false)}
-									className="px-3 py-1 rounded-lg text-xs text-slate-500 font-mono-ui"
+									className="px-3 py-1 rounded-lg text-xs text-slate-500 work-sans"
 								>
 									Cancel
 								</button>
 								<button
 									type="button"
 									onClick={handleSaveDesc}
-									className="px-3 py-1 rounded-lg bg-teal-600 text-white font-bold text-xs font-mono-ui"
+									className="px-3 py-1 rounded-lg bg-teal-600 text-white font-bold text-xs work-sans"
 								>
 									Save
 								</button>
@@ -341,7 +341,7 @@ export default function TicketDetailPanel() {
 					) : (
 						<p
 							onClick={() => setIsEditingDesc(true)}
-							className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap hover:bg-slate-50 dark:hover:bg-slate-800/60 p-3 rounded-xl border border-transparent hover:border-slate-200 dark:hover:border-slate-800 cursor-pointer font-mono-ui"
+							className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap hover:bg-slate-50 dark:hover:bg-slate-800/60 p-3 rounded-xl border border-transparent hover:border-slate-200 dark:hover:border-slate-800 cursor-pointer work-sans"
 						>
 							{selected.description || "No description provided. Click to add details."}
 						</p>
@@ -355,7 +355,7 @@ export default function TicketDetailPanel() {
 						</label>
 					</div>
 
-					<div className="space-y-2 font-mono-ui text-xs">
+					<div className="space-y-2 work-sans text-xs">
 						{subtasksList.map((st) => (
 							<div
 								key={st.id}
@@ -414,7 +414,7 @@ export default function TicketDetailPanel() {
 						Task Dependencies
 					</label>
 
-					<div className="space-y-2 font-mono-ui text-xs">
+					<div className="space-y-2 work-sans text-xs">
 						{dependenciesList.map((dep) => (
 							<div
 								key={dep.id}
@@ -484,12 +484,12 @@ export default function TicketDetailPanel() {
 							<UploadCloud className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
 							Cloud Attachments ({selected.attachments?.length || 0})
 						</label>
-						<span className="text-[10px] text-teal-600 dark:text-teal-400 font-mono-ui font-bold">
+						<span className="text-[10px] text-teal-600 dark:text-teal-400 work-sans font-bold">
 							Direct AWS S3
 						</span>
 					</div>
 
-					<div className="space-y-2 font-mono-ui text-xs">
+					<div className="space-y-2 work-sans text-xs">
 						{selected.attachments && selected.attachments.length > 0 ? (
 							selected.attachments.map((att) => (
 								<div
@@ -577,7 +577,7 @@ export default function TicketDetailPanel() {
 						</button>
 					</div>
 
-					<div className="space-y-2 font-mono-ui text-xs">
+					<div className="space-y-2 work-sans text-xs">
 						{selected.gitCommits && selected.gitCommits.length > 0 ? (
 							selected.gitCommits.map((cm) => (
 								<div
@@ -610,7 +610,7 @@ export default function TicketDetailPanel() {
 						Comments ({commentsList.length})
 					</label>
 
-					<div className="space-y-3 font-mono-ui">
+					<div className="space-y-3 work-sans">
 						{commentsList.length === 0 ? (
 							<p className="text-xs text-slate-400 italic py-2">
 								No comments yet. Type <span className="font-bold text-teal-600">@Name</span> to mention team members.

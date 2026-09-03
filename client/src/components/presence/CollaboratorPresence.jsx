@@ -11,7 +11,7 @@ export default function CollaboratorPresence() {
 
 	return (
 		<div
-			className="flex items-center gap-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40 px-2.5 py-1 text-xs text-emerald-800 dark:text-emerald-300 font-mono-ui shadow-2xs"
+			className="flex items-center gap-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/40 px-2.5 py-1 text-xs text-emerald-800 dark:text-emerald-300 work-sans shadow-2xs"
 			title={`${collaborators.length} team member(s) online`}
 		>
 			<span className="relative flex h-2 w-2">

@@ -9,7 +9,7 @@ export default function ErrorBoundary() {
 		"An unexpected application error occurred.";
 	console.error("ErrorBoundary caught:", error);
 	return (
-		<div className="min-h-screen w-full flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-6 text-slate-900 dark:text-slate-100 font-mono-ui">
+		<div className="min-h-screen w-full flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-6 text-slate-900 dark:text-slate-100 work-sans">
 			<div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-2xl text-center">
 				<div className="h-12 w-12 rounded-2xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-4">
 					<AlertTriangle className="h-6 w-6" />

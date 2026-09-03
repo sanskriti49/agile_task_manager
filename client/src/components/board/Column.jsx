@@ -37,7 +37,7 @@ export default function Column({ col, colTickets = [], wipLimit = 0 }) {
 						{col.label}
 					</span>
 					<span
-						className={`text-[11px] font-bold rounded-full px-2 py-0.5 min-w-[1.25rem] text-center font-mono-ui ${
+						className={`text-[11px] font-bold rounded-full px-2 py-0.5 min-w-[1.25rem] text-center work-sans ${
 							isWipExceeded
 								? "bg-rose-500 text-white animate-pulse"
 								: "text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800"
@@ -62,7 +62,7 @@ export default function Column({ col, colTickets = [], wipLimit = 0 }) {
 			</div>
 
 			{isWipExceeded && (
-				<div className="mb-2.5 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-100/80 dark:bg-rose-950/80 border border-rose-200 dark:border-rose-800 text-[11px] font-mono-ui font-semibold text-rose-700 dark:text-rose-300">
+				<div className="mb-2.5 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-100/80 dark:bg-rose-950/80 border border-rose-200 dark:border-rose-800 text-[11px] work-sans font-semibold text-rose-700 dark:text-rose-300">
 					<AlertCircle className="h-3.5 w-3.5 shrink-0" />
 					<span>
 						WIP Limit exceeded ({colTickets.length}/{wipLimit})
@@ -136,7 +136,7 @@ export default function Column({ col, colTickets = [], wipLimit = 0 }) {
 
 												<div className="flex items-center gap-1.5">
 													{t.story_points > 0 && (
-														<span className="font-mono-ui text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-1.5 py-0.2 rounded">
+														<span className="work-sans text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-1.5 py-0.2 rounded">
 															{t.story_points} pts
 														</span>
 													)}
@@ -156,7 +156,7 @@ export default function Column({ col, colTickets = [], wipLimit = 0 }) {
 													{tagsArray.slice(0, 3).map((tag, tagIdx) => (
 														<span
 															key={tagIdx}
-															className="font-mono-ui text-[10px] font-medium bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200/60 dark:border-teal-800/60 px-1.5 py-0.2 rounded"
+															className="work-sans text-[10px] font-medium bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200/60 dark:border-teal-800/60 px-1.5 py-0.2 rounded"
 														>
 															{tag}
 														</span>
@@ -164,7 +164,7 @@ export default function Column({ col, colTickets = [], wipLimit = 0 }) {
 												</div>
 											)}
 
-											<div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-slate-400 font-mono-ui text-[11px]">
+											<div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-slate-400 work-sans text-[11px]">
 												<div className="flex items-center gap-2">
 													{t.total_subtasks > 0 && (
 														<span
