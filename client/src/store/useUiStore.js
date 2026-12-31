@@ -15,6 +15,9 @@ export const useUiStore = create((set) => ({
 	newProject: false,
 	setNewProject: (newProject) => set({ newProject }),
 
+	invite: null, // the project someone is being invited to
+	setInvite: (invite) => set({ invite }),
+
 	drawer: false, // the sidebar on small screens
 	setDrawer: (drawer) => set({ drawer }),
 }));

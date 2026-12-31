@@ -16,13 +16,14 @@ import {
 	Settings,
 	SquareKanban,
 	Sun,
+	UserPlus,
 } from "lucide-react";
 import Logo from "../ui/Logo";
 import Avatar, { AvatarStack } from "../ui/Avatar";
 import { Kbd, Menu, MenuItem, MenuLabel, MenuSeparator } from "../ui/controls";
 import { MOD } from "../lib/platform";
 import { queryClient, useNotifications, useProjects } from "../lib/queries";
-import { canEdit } from "../lib/issues";
+import { canEdit, canManage } from "../lib/issues";
 import { useAuthStore } from "../store/useAuthStore";
 import { useThemeStore } from "../store/useThemeStore";
 import { useUiStore } from "../store/useUiStore";
@@ -58,7 +59,7 @@ export default function Sidebar({ projectId, online }) {
 	const { data: inbox } = useNotifications();
 	const { user, logout } = useAuthStore();
 	const { theme, setTheme } = useThemeStore();
-	const { openCreate, setPalette, setShortcuts, setNewProject } = useUiStore();
+	const { openCreate, setPalette, setShortcuts, setNewProject, setInvite } = useUiStore();
 	const project = projects.find((p) => p.id === projectId);
 
 	const signOut = () => {
@@ -75,11 +76,13 @@ export default function Sidebar({ projectId, online }) {
 				</Link>
 				<button
 					type="button"
-					onClick={() => openCreate()}
-					disabled={projects.length === 0 || (project && !canEdit(project.role))}
+					// Issues need a project to live in, so that comes first.
+					onClick={() => (projects.length ? openCreate() : setNewProject(true))}
+					disabled={project && !canEdit(project.role)}
+					title={project && !canEdit(project.role) ? "You have view-only access to this project" : undefined}
 					className="flex h-7 items-center gap-1 rounded-md bg-accent pl-1.5 pr-2.5 text-[13px] font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40 pointer-coarse:h-9"
 				>
-					<Plus size={15} strokeWidth={2.4} /> New
+					<Plus size={15} strokeWidth={2.4} /> New issue
 				</button>
 			</div>
 
@@ -147,6 +150,15 @@ export default function Sidebar({ projectId, online }) {
 						<Item to={`/p/${projectId}/settings`} icon={Settings}>
 							Settings
 						</Item>
+						{canManage(project?.role) && (
+							<button
+								type="button"
+								onClick={() => setInvite(projectId)}
+								className="flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-mid hover:bg-hover hover:text-ink pointer-coarse:h-10"
+							>
+								<UserPlus size={16} strokeWidth={1.9} aria-hidden="true" /> Invite people
+							</button>
+						)}
 					</>
 				) : (
 					projects.slice(0, 6).map((p) => (

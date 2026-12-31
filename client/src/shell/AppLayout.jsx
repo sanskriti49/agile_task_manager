@@ -5,6 +5,7 @@ import Sidebar from "./Sidebar";
 import CommandPalette from "./CommandPalette";
 import CreateIssueDialog from "./CreateIssueDialog";
 import NewProjectDialog from "./NewProjectDialog";
+import InviteDialog from "./InviteDialog";
 import ShortcutsDialog from "./ShortcutsDialog";
 import IssuePanel from "../issue/IssuePanel";
 import { useHotkeys, useProjectId } from "../lib/hooks";
@@ -74,6 +75,7 @@ export default function AppLayout() {
 			<CommandPalette />
 			<CreateIssueDialog />
 			<NewProjectDialog />
+			<InviteDialog />
 			<ShortcutsDialog />
 		</div>
 	);

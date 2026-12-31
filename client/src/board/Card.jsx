@@ -39,7 +39,7 @@ function Card({ issue, index, members, editable, selected, onOpen, onUpdate }) {
 							align="end"
 							onChange={(assigned_to) => onUpdate(issue.id, { assigned_to })}
 							trigger={
-								<button type="button" aria-label={`Assignee: ${issue.assignee_name || "nobody"}`} className="-m-1 rounded-full p-1">
+								<button type="button" aria-label={`Assignee: ${issue.assignee_name || "nobody"}`} title={issue.assignee_name || "Assign someone"} className="-m-1 rounded-full p-1">
 									<Avatar name={issue.assignee_name} src={issue.assignee_avatar} size={22} />
 								</button>
 							}
@@ -63,7 +63,10 @@ function Card({ issue, index, members, editable, selected, onOpen, onUpdate }) {
 							disabled={!editable}
 							onChange={(p) => onUpdate(issue.id, { priority: p })}
 							trigger={
-								<button type="button" aria-label={`Priority: ${priority?.label}`} title={`${priority?.label} priority`} className="-m-1 rounded p-1 hover:bg-hover">
+								<button type="button" aria-label={`Priority: ${priority?.label}`} title={`${priority?.label} priority`}
+									// Too small for a finger, and in the way of opening the card.
+									className="-m-1 rounded p-1 hover:bg-hover pointer-coarse:pointer-events-none"
+								>
 									<PriorityIcon priority={issue.priority} size={14} />
 								</button>
 							}

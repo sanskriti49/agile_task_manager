@@ -119,6 +119,7 @@ export default function StandupPage() {
 							{quiet.length > 0 && (
 								<p className="border-t border-line py-4 text-mid">
 									Nothing on the board for {new Intl.ListFormat(undefined).format(quiet.map((p) => p.name))}.
+									{busy.length === 0 && " Assign issues to people and what they finish, start and have next shows up here."}
 								</p>
 							)}
 						</>

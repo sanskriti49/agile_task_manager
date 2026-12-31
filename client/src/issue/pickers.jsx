@@ -36,7 +36,7 @@ export function SprintPicker({ sprints = [], ...props }) {
 		...sprints
 			.filter((s) => s.status !== "completed")
 			.map((s) => ({ value: s.id, label: s.name, hint: s.status === "active" ? "Active" : undefined })),
-		{ value: null, label: "Backlog", hint: "No sprint" },
+		{ value: null, label: "No sprint" },
 	];
 	return <Picker options={options} placeholder="Move to sprint" {...props} />;
 }

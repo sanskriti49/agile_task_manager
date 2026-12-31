@@ -1,33 +1,19 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { Copy, RefreshCw, Trash2 } from "lucide-react";
 import { PageHeader } from "../ui/Page";
 import Avatar from "../ui/Avatar";
-import Chip from "../ui/Chip";
-import Picker from "../ui/Picker";
 import { StatusIcon } from "../ui/icons";
 import { Button, ConfirmDialog, Dialog, Failed, Field, IconButton, Loading } from "../ui/controls";
 import ImportExport from "../settings/ImportExport";
+import Invite from "../settings/Invite";
+import { RolePicker } from "../settings/RolePicker";
+import { copy } from "../settings/roles";
 import { api, API_ORIGIN } from "../lib/api";
 import { keys, useAction, useProject } from "../lib/queries";
 import { canEdit, canManage, STATUSES } from "../lib/issues";
-import { formatDay } from "../lib/dates";
 import { useAuthStore } from "../store/useAuthStore";
-
-const ROLES = [
-	{ value: "admin", label: "Admin", hint: "Manages people" },
-	{ value: "member", label: "Member", hint: "Edits issues" },
-	{ value: "viewer", label: "Viewer", hint: "Reads only" },
-];
-const roleLabel = (role) => (role === "owner" ? "Owner" : ROLES.find((r) => r.value === role)?.label);
-
-const copy = (text) =>
-	navigator.clipboard.writeText(text).then(
-		() => toast("Copied"),
-		() => toast.error("Your browser blocked copying"),
-	);
 
 function Section({ title, about, children }) {
 	return (
@@ -73,19 +59,6 @@ function General({ project, invalidate }) {
 				</Button>
 			)}
 		</form>
-	);
-}
-
-function RolePicker({ value, onChange, owner, disabled }) {
-	return (
-		<Picker
-			align="end"
-			value={value}
-			onChange={onChange}
-			disabled={disabled}
-			options={owner ? ROLES : ROLES.slice(1)}
-			trigger={<Chip disabled={disabled} bare={disabled}>{roleLabel(value)}</Chip>}
-		/>
 	);
 }
 
@@ -136,7 +109,11 @@ function People({ project, invalidate }) {
 					);
 				})}
 			</ul>
-			{manages && <Invite project={project} owner={owner} invalidate={invalidate} />}
+			{manages && (
+				<div className="mt-5">
+					<Invite project={project} owner={owner} invalidate={invalidate} />
+				</div>
+			)}
 			<ConfirmDialog
 				open={Boolean(removing)}
 				onClose={() => setRemoving(null)}
@@ -147,70 +124,6 @@ function People({ project, invalidate }) {
 				busy={remove.isPending}
 			/>
 		</>
-	);
-}
-
-function Invite({ project, owner, invalidate }) {
-	const [email, setEmail] = useState("");
-	const [role, setRole] = useState("member");
-	const key = ["invites", project.id];
-	const { data: invites = [] } = useQuery({ queryKey: key, queryFn: () => api.get(`/projects/${project.id}/invites`) });
-	const add = useAction((body) => api.post(`/projects/${project.id}/members`, body), {
-		invalidate,
-		success: "Added",
-		onSuccess: () => setEmail(""),
-	});
-	const linkFor = (token) => `${window.location.origin}/join/${token}`;
-	const create = useAction(() => api.post(`/projects/${project.id}/invites`, { role }), {
-		invalidate: [key],
-		onSuccess: (invite) => copy(linkFor(invite.token)),
-	});
-	const revoke = useAction((id) => api.del(`/projects/${project.id}/invites/${id}`), { invalidate: [key] });
-
-	return (
-		<div className="mt-5">
-			<form
-				className="flex flex-wrap items-center gap-2"
-				onSubmit={(e) => {
-					e.preventDefault();
-					add.mutate({ email, role });
-				}}
-			>
-				<input
-					type="email"
-					required
-					value={email}
-					onChange={(e) => setEmail(e.target.value)}
-					placeholder="Email of someone with an account"
-					aria-label="Email"
-					className="field min-w-52 flex-1"
-				/>
-				<RolePicker value={role} onChange={setRole} owner={owner} />
-				<Button type="submit" disabled={add.isPending}>
-					Add
-				</Button>
-				<Button variant="primary" onClick={() => create.mutate()} disabled={create.isPending}>
-					Copy invite link
-				</Button>
-			</form>
-			{invites.length > 0 && (
-				<ul className="mt-4">
-					{invites.map((i) => (
-						<li key={i.id} className="flex min-h-9 items-center gap-2 text-[13px] text-mid">
-							<span className="flex-1">
-								{roleLabel(i.role)} link, works until {formatDay(i.expires_at.slice(0, 10))}
-							</span>
-							<IconButton label="Copy link" onClick={() => copy(linkFor(i.token))}>
-								<Copy size={14} />
-							</IconButton>
-							<IconButton label="Revoke link" onClick={() => revoke.mutate(i.id)}>
-								<Trash2 size={14} />
-							</IconButton>
-						</li>
-					))}
-				</ul>
-			)}
-		</div>
 	);
 }
 

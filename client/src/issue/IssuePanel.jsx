@@ -107,7 +107,7 @@ function Properties({ issue, project, sprints, issues, editable, update }) {
 				<TypePicker {...field("type")} trigger={row(<><TypeIcon type={issue.type} /> {TYPES.find((t) => t.id === issue.type)?.label}</>)} />
 			</Property>
 			<Property label="Sprint">
-				<SprintPicker sprints={sprints} {...field("sprint_id")} trigger={row(sprint?.name || <span className="text-faint">Backlog</span>)} />
+				<SprintPicker sprints={sprints} {...field("sprint_id")} trigger={row(sprint?.name || <span className="text-faint">No sprint</span>)} />
 			</Property>
 			<Property label="Estimate">
 				<PointsPicker

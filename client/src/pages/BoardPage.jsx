@@ -72,9 +72,8 @@ function ColumnHead({ status, issues, limit }) {
 			<span className="font-semibold">{status.label}</span>
 			<span className={`tabular-nums ${over ? "font-semibold text-danger" : "text-faint"}`}>
 				{issues.length}
-				{limit ? `/${limit}` : ""}
-				{over && " over limit"}
 			</span>
+			{limit && <span className={`text-xs ${over ? "font-semibold text-danger" : "text-faint"}`}>{over ? `over the limit of ${limit}` : `max ${limit}`}</span>}
 			<span className="ml-auto text-xs tabular-nums text-faint">{sumPoints(issues) > 0 && `${sumPoints(issues)} pt`}</span>
 		</h2>
 	);
@@ -258,7 +257,7 @@ export default function BoardPage() {
 			) : (
 				<div className="relative min-h-0 flex-1 overflow-auto px-4 lg:px-6">
 					<DragDropContext onDragEnd={onDragEnd}>
-						<div style={{ minWidth: columns.length * 228 }}>
+						<div style={{ minWidth: columns.length * 190 }}>
 							<div className="sticky top-0 z-10 grid gap-3 bg-page" style={grid}>
 								{columns.map((c) => (
 									<ColumnHead key={c.id} status={c} issues={visible.filter((i) => i.status === c.id)} limit={project.wipLimits?.[c.id]} />

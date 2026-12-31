@@ -52,7 +52,7 @@ const Row = memo(function Row({ issue, index, members, editable, open, checked, 
 								onCheck(issue.id, e.shiftKey);
 							}}
 							onChange={() => {}}
-							className={`size-3.5 shrink-0 accent-(--c-accent) ${checked ? "" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"}`}
+							className={`size-3.5 shrink-0 accent-(--c-accent) ${checked ? "" : "opacity-50 focus-visible:opacity-100 group-hover:opacity-100"}`}
 						/>
 					)}
 					<PriorityPicker
@@ -60,7 +60,7 @@ const Row = memo(function Row({ issue, index, members, editable, open, checked, 
 						disabled={!editable}
 						onChange={(priority) => onUpdate(issue.id, { priority })}
 						trigger={
-							<button type="button" aria-label={`Priority: ${issue.priority}`} className={icon}>
+							<button type="button" aria-label={`Priority: ${issue.priority}`} title={`Priority: ${issue.priority}`} className={icon}>
 								<PriorityIcon priority={issue.priority} />
 							</button>
 						}
@@ -101,6 +101,7 @@ const Row = memo(function Row({ issue, index, members, editable, open, checked, 
 							<button
 								type="button"
 								aria-label={issue.story_points ? `Estimate: ${issue.story_points}` : "Add an estimate"}
+								title={issue.story_points ? plural(issue.story_points, "story point") : "Add an estimate"}
 								className="h-6 min-w-7 shrink-0 rounded bg-sunk px-1 text-xs tabular-nums text-mid hover:bg-hover"
 							>
 								{issue.story_points || "–"}
@@ -114,7 +115,7 @@ const Row = memo(function Row({ issue, index, members, editable, open, checked, 
 						disabled={!editable}
 						onChange={(assigned_to) => onUpdate(issue.id, { assigned_to })}
 						trigger={
-							<button type="button" aria-label={`Assignee: ${issue.assignee_name || "nobody"}`} className="shrink-0 rounded-full">
+							<button type="button" aria-label={`Assignee: ${issue.assignee_name || "nobody"}`} title={issue.assignee_name || "Assign someone"} className="shrink-0 rounded-full">
 								<Avatar name={issue.assignee_name} src={issue.assignee_avatar} size={22} />
 							</button>
 						}
@@ -266,7 +267,7 @@ export default function BacklogPage() {
 						{sections.map(({ id, sprint, total, issues: shown }) => {
 							const closed = collapsed.includes(id);
 							return (
-								<section key={id} className="mb-6" aria-label={sprint?.name || "Backlog"}>
+								<section key={id} className="mb-6" aria-label={sprint?.name || "Not in a sprint"}>
 									<div className="sticky top-0 z-10 flex min-h-11 items-center gap-3 bg-page py-1.5">
 										<button
 											type="button"
@@ -275,7 +276,7 @@ export default function BacklogPage() {
 											className="-ml-1 flex min-w-0 items-center gap-1.5 rounded-md px-1 py-1 font-semibold hover:bg-hover"
 										>
 											<ChevronDown size={15} className={`shrink-0 text-faint transition-transform ${closed ? "-rotate-90" : ""}`} />
-											<span className="truncate">{sprint?.name || "Backlog"}</span>
+											<span className="truncate">{sprint?.name || "Not in a sprint"}</span>
 										</button>
 										<span className="shrink-0 text-[13px] text-mid">
 											{sprint?.status === "active" && <span className="font-medium text-good">Active, </span>}
@@ -295,7 +296,9 @@ export default function BacklogPage() {
 															Complete
 														</Button>
 													) : (
-														!running && (
+														running ? (
+															<span className="text-[13px] text-faint max-md:hidden">Can start once {running.name} is completed</span>
+														) : (
 															<Button size="sm" variant={total.length ? "primary" : "default"} disabled={!total.length} onClick={() => setDialog({ mode: "start", sprint })}>
 																Start sprint
 															</Button>
@@ -347,7 +350,7 @@ export default function BacklogPage() {
 																{total.length
 																	? "Nothing here matches the filters"
 																	: sprint
-																		? "Drag issues here to plan this sprint"
+																		? "Drag issues here, or tick them below and choose Sprint"
 																		: "Nothing waiting"}
 															</p>
 														)}

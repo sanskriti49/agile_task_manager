@@ -6,7 +6,7 @@ import Avatar from "../ui/Avatar";
 import Chip from "../ui/Chip";
 import Picker from "../ui/Picker";
 import { PriorityIcon, StatusIcon, TypeIcon } from "../ui/icons";
-import { Button, Dialog } from "../ui/controls";
+import { Button, Dialog, Empty } from "../ui/controls";
 import {
 	AssigneePicker,
 	LabelPicker,
@@ -178,7 +178,7 @@ function Form({ defaults, onClose }) {
 					sprints={sprints}
 					value={issue.sprint_id}
 					onChange={(id) => set({ sprint_id: id, ...(!id && issue.status === "todo" && { status: "backlog" }) })}
-					trigger={<Chip>{sprint?.name || "Backlog"}</Chip>}
+					trigger={<Chip>{sprint?.name || "No sprint"}</Chip>}
 				/>
 				<PointsPicker
 					value={issue.story_points}
@@ -221,10 +221,23 @@ function Form({ defaults, onClose }) {
 }
 
 export default function CreateIssueDialog() {
-	const { create, closeCreate } = useUiStore();
+	const { create, closeCreate, setNewProject } = useUiStore();
+	const { data: projects } = useProjects();
+	const nowhere = projects && !projects.some((p) => canEdit(p.role));
+	const startProject = () => {
+		closeCreate();
+		setNewProject(true);
+	};
 	return (
 		<Dialog open={Boolean(create)} onClose={closeCreate} title="New issue" width="max-w-2xl" top>
-			{create && <Form defaults={create} onClose={closeCreate} />}
+			{create &&
+				(nowhere ? (
+					<Empty title="You need a project first" action={<Button variant="primary" onClick={startProject}>New project</Button>}>
+						Issues live in a project. Yours are view-only, or you have none yet.
+					</Empty>
+				) : (
+					<Form defaults={create} onClose={closeCreate} />
+				))}
 		</Dialog>
 	);
 }

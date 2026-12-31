@@ -6,7 +6,6 @@ const { notify } = require("../services/notifications");
 const { emitToProject, evict } = require("../services/realtime");
 const { ISSUE_SELECT, STATUS_LABEL, actorName } = require("../services/issues");
 
-const DEFAULT_WIP = { inprogress: 4, inreview: 3 };
 const INVITE_DAYS = 7;
 
 const keyFromName = (name) => {
@@ -49,12 +48,6 @@ exports.createProject = async (req, res) => {
 			"INSERT INTO public.projects_members (project_id, user_id, role) VALUES ($1, $2, 'owner')",
 			[rows[0].id, userId],
 		);
-		for (const [column, limit] of Object.entries(DEFAULT_WIP)) {
-			await db.query(
-				"INSERT INTO public.project_wip_limits (project_id, column_id, wip_limit) VALUES ($1, $2, $3)",
-				[rows[0].id, column, limit],
-			);
-		}
 		await logActivity(db, {
 			projectId: rows[0].id,
 			userId,
