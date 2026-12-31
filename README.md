@@ -1,153 +1,102 @@
-# ⚡ FLUX Agile — Enterprise Collaborative Project Management Platform
+# Flux
 
-> An enterprise-grade, cloud-native Agile Project Management & Collaboration Platform built with a high-performance **Polyglot Database Architecture** (PostgreSQL + MongoDB), **Direct-to-S3 Presigned Upload Engine** (AWS SDK v3), **Distributed Redis Pub/Sub**, **Socket.io** real-time sync, and a **React 19** frontend.
+An issue tracker for small software teams. Boards, sprints and reports, built so that filing and moving work takes seconds.
 
-[![CI/CD Pipeline](https://github.com/sanskriti49/agile_task_manager/actions/workflows/ci.yml/badge.svg)](https://github.com/sanskriti49/agile_task_manager/actions)
-[![License: ISC](https://img.shields.io/badge/License-ISC-teal.svg)](https://opensource.org/licenses/ISC)
-[![React 19](https://img.shields.io/badge/React-19.0-blue.svg)](https://react.dev/)
-[![Node.js](https://img.shields.io/badge/Node.js-20.x-green.svg)](https://nodejs.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791.svg)](https://www.postgresql.org/)
-[![AWS S3 Presigned](https://img.shields.io/badge/AWS-S3_Presigned_I/O-FF9900.svg)](https://aws.amazon.com/s3/)
+![CI](https://github.com/sanskriti49/agile_task_manager/actions/workflows/ci.yml/badge.svg)
 
----
+![The board during a sprint](docs/images/board.png)
 
-## 🏛️ System Architecture
+## What it does differently
 
-```mermaid
-flowchart TD
-    subgraph ClientTier ["1. Client Tier (React 19 + Tailwind CSS + Zustand)"]
-        UI[Modern Keyboard-First UI]
-        Theme[Dark / Light Mode Engine]
-        CmdK[Command Palette & Shortcuts]
-        Kanban[Drag & Drop Kanban Board]
-        Sprints[Sprint Backlog & Burndown]
-        Analytics[DORA Flow & Sprint Telemetry]
-        Presence[Live Collaborator Presence]
-        S3DirectUpload[Direct Browser-to-S3 Binary Upload]
-    end
+**File an issue in one line.** `Checkout fails on Safari !urgent @aria #billing 3pt /bug` becomes an urgent bug, assigned, labelled and estimated.
 
-    subgraph APITier ["2. API & Real-Time Tier (Node.js Express + Socket.io)"]
-        Auth[JWT Auth & RBAC Guard]
-        TaskCtrl[Task & Subtask Manager]
-        DepCtrl[Cycle-Safe DAG Dependencies Engine]
-        SprintCtrl[Scrum Sprint Lifecycle]
-        RiskEngine[Predictive Sprint Rollover & DORA Analyzer]
-        GitWebhook[Git Webhook & Commit Trigger Parser]
-        PresignCtrl[AWS S3 Presigned URL Generator]
-        SocketServer[Socket.io Real-Time Hub]
-    end
+**Standup writes itself.** One page shows what each person finished, what they are on, and who they are waiting for. Copy it into chat as text.
 
-    subgraph CloudAndStorage ["3. Polyglot Storage & Cloud Infrastructure"]
-        S3Bucket[(Amazon S3 / R2 Bucket - Task Attachments)]
-        RDS[(Amazon RDS PostgreSQL - ACID Relational Graph)]
-        Mongo[(MongoDB - Event Sourcing & Audit Logs)]
-        Redis[(Redis Pub/Sub - Distributed WebSocket Clustering)]
-    end
+**It says early when a sprint won't fit.** The forecast compares the pace you have kept with the pace you need and shows the numbers. When the sprint ends, choose where unfinished work goes and it all moves.
 
-    UI -->|1. Request Presigned URL| PresignCtrl
-    PresignCtrl -->|2. Return Time-Limited PUT URL| UI
-    UI -->|3. PUT Binary Stream Directly| S3Bucket
-    UI -->|4. Record Metadata| TaskCtrl
+**You rarely open an edit screen.** Change status, priority, assignee and estimate on the card. Select many issues and change them together. Everything common has a key; press `?` for the list.
 
-    UI --> Auth
-    UI --> SocketServer
-    SocketServer <--> Redis
-    TaskCtrl --> RDS
-    DepCtrl --> RDS
-    SprintCtrl --> RDS
-    RiskEngine --> RDS
-    GitWebhook --> RDS
-    TaskCtrl --> Mongo
-    SocketServer --> UI
-```
+**Nobody loses their writing.** If two people edit a description, the second sees both versions instead of silently overwriting the first.
 
----
+**Commits update issues.** `fixes APP-43` in a commit message links the commit and closes the issue. GitHub and GitLab both work.
 
-## 🏗️ Core Engineering Highlights & Design Principles
+**Easy to move in, easy to leave.** Import the CSV that Jira exports. Export everything as CSV at any time. Run it on your own server with only PostgreSQL.
 
-### 1. ☁️ High-Throughput I/O: Direct-to-S3 Cloud Offloading
-* **The Architecture:** Traditional monoliths route multi-megabyte media uploads through the main web server, blocking worker threads and consuming excessive RAM. Flux utilizes the **AWS SDK v3 S3 Presigned URL pattern**:
-  1. The browser requests an ephemeral cryptographic upload signature from the API (`POST /attachments/presigned-url`).
-  2. The browser streams the binary payload directly to Amazon S3 (or S3-compatible endpoints like Cloudflare R2 / LocalStack).
-  3. Once confirmed, file metadata is recorded in PostgreSQL.
-* **Impact:** Eliminates Node.js event-loop I/O bottlenecks and enables zero-cost cloud asset hosting.
+### Should you use this or Jira?
 
-### 2. 🗄️ Polyglot Persistence: Specialized Storage for Distinct Workloads
-* **PostgreSQL 17 (ACID Relational Core):** Guarantees strict transactional integrity, referential constraints, and foreign key cascades for users, organizations, sprint lifecycles, and relational task graphs.
-* **MongoDB 7 (Append-Only Event Sourcing):** Ingests real-time collaborator activity streams and audit histories with high write throughput and schema-agnostic metadata flexibility.
-* **Redis 7 (Distributed Pub/Sub Broker):** Enables horizontal WebSocket scalability and real-time room broadcasting across multiple stateless backend instances.
+Flux suits a team of roughly 2 to 50 that works in sprints and wants little to configure. Choose Jira if you need custom workflows and fields, approval steps, single sign-on, detailed permissions, or its marketplace of add-ons. Flux has none of those.
 
-### 3. 🛡️ Algorithmic Integrity: Cycle-Safe Directed Acyclic Graphs (DAG)
-* **Deadlock Prevention:** Circular dependencies in project management (e.g. *Task A blocks Task B blocks Task A*) lead to critical workflow deadlocks.
-* **Graph Traversal:** Before establishing any blocking link, Flux performs a **Depth-First Search (DFS)** traversal across the task dependency graph. If a back-edge creating a cycle is detected, the operation is rejected before database commit.
+| | |
+| --- | --- |
+| ![An issue open beside the board, in the dark theme](docs/images/issue-dark.png) | ![Reports](docs/images/reports.png) |
 
-### 4. 🔮 Predictive Delivery Telemetry & DORA Flow Analytics
-* **Sprint Rollover Risk Analyzer:** Rather than static retrospective charts, Flux dynamically projects end-of-sprint completion probability by comparing required daily velocity against historical team burn rate.
-* **DORA Metrics Suite:** Real-time visibility into **Lead Time** (Creation ➔ Done), **Cycle Time** (In Progress ➔ Done), **Flow Efficiency (%)**, and **Weekly Throughput**.
-* **Bottleneck Discovery:** Identifies congested pipeline stages and Work-In-Progress (WIP) limit violations in real time.
+## Run it
 
-### 5. 🔗 Git-Native Workflow Automation
-* **Smart Commit Parsing:** Seamlessly links commits and transitions task states directly from developer commit messages (e.g., `git commit -m "[FLX-101] Optimize database indexing status:done"`).
-* **Webhook Receiver:** Webhook ingestion endpoint (`POST /api/webhooks/git`) compatible with GitHub and GitLab push events.
-
----
-
-## 💎 Key Feature Matrix
-
-| Domain | Capabilities Implemented in Flux |
-| :--- | :--- |
-| **Agile & Scrum** | Single-Active Sprint Integrity, Day-by-Day Burndown Guideline, Interactive Subtasks, WIP Limit Guards |
-| **Collaboration** | Live Collaborator Presence Heartbeat, Rich `@Mention` Comments, Unread Notifications Badge |
-| **Developer UX** | Command Palette (`Cmd+K`), Keyboard Shortcuts (`?`), Optimistic UI Transitions, First-Class Dark Mode |
-| **DevOps & Cloud** | Multi-container Docker Compose, Amazon RDS & S3 Terraform scripts, ALB Health & Telemetry Metrics API |
-
----
-
-## 🐳 Quickstart with Docker Compose
-
-Run the complete distributed multi-container environment locally:
+**Everything in Docker**
 
 ```bash
-docker-compose up --build
+cp .env.example .env   # then set JWT_SECRET
+docker compose up --build
 ```
 
-Services initialized:
-* **Web Client (SPA):** `http://localhost:3000`
-* **API Service:** `http://localhost:5000`
-* **Health & Metrics:** `http://localhost:5000/api/health`
-* **PostgreSQL:** `localhost:5432`
-* **MongoDB:** `localhost:27017`
-* **Redis:** `localhost:6379`
+Open http://localhost:3000.
 
----
+**For development** you need Node 22 and PostgreSQL 14 or newer.
 
-## ☁️ AWS Infrastructure as Code (Terraform)
-
-Deploy production-grade AWS infrastructure (S3, RDS PostgreSQL, ECS Cluster) using Terraform:
-
-```bash
-cd infra/terraform
-terraform init
-terraform plan
-terraform apply
-```
-
----
-
-## 🛠️ Local Development Setup
-
-### 1. Backend Server
 ```bash
 cd server
 npm install
-npm run migrate    # Runs PostgreSQL schema migrations
-npm run seed       # Seeds initial demo projects and tasks
-npm run dev        # Starts server on port 5000
+cp .env.example .env   # then set DATABASE_URL and JWT_SECRET
+npm run seed           # optional: example projects and people
+npm run dev            # http://localhost:5000
 ```
 
-### 2. Frontend Client
 ```bash
 cd client
 npm install
-npm run dev        # Starts Vite dev server on port 5173
+npm run dev            # http://localhost:5173
 ```
+
+The seed creates `sanskriti@flux.dev`, `aria@flux.dev`, `rohan@flux.dev` and `priya@flux.dev`, all with the password `password123`. It replaces existing data, so it refuses to run in production or on a database with other accounts.
+
+## Settings
+
+Only two are required. [`server/.env.example`](server/.env.example) describes them all.
+
+| Variable | |
+| --- | --- |
+| `DATABASE_URL` | Required. PostgreSQL. |
+| `JWT_SECRET` | Required. Signs sessions and file links. |
+| `REDIS_URL` | Needed when you run more than one API instance. |
+| `MONGO_URI` | Keeps activity history in MongoDB. Otherwise it stays in PostgreSQL. |
+| `AWS_S3_BUCKET` and AWS keys | Keeps attachments in S3 or R2. Otherwise they are on the API's disk. |
+| `GOOGLE_CLIENT_ID` | Turns on Google sign-in. Set `VITE_GOOGLE_CLIENT_ID` for the client too. |
+| `CORS_ORIGIN` | Limits which sites may call the API. |
+| `VITE_API_URL` | Client, at build time. Where the API is. |
+
+## How it is built
+
+React 19, TanStack Query, Tailwind and Socket.IO on the front. Node 22, Express 5 and PostgreSQL behind it, with optional Redis, MongoDB and S3.
+
+[**docs/ARCHITECTURE.md**](docs/ARCHITECTURE.md) explains each decision: the transactional outbox, ordering under concurrent drags, conflict handling, what happens when each part fails, measured limits, and what is still weak.
+
+## Tests
+
+The server tests run against real databases rather than mocks. They write freely, so give them an empty one.
+
+```bash
+cd server
+TEST_DATABASE_URL=postgresql://localhost/flux_test \
+TEST_REDIS_URL=redis://localhost:6379 \
+TEST_MONGO_URI=mongodb://localhost:27017/flux_test \
+npm test
+```
+
+Without the Redis or MongoDB address, the tests that need them are skipped. For the client, run `npm test` and `npm run lint` in `client`.
+
+## Upgrading from the first version
+
+- Migrations run when the server starts. They repair duplicate issue keys and unknown statuses, so back up first.
+- Git webhooks now have a separate address and secret for each project. Add them again from Settings.
+- `AWS_S3_BUCKET` must be set to use S3. There is no default bucket name any more.
+- There is no default database address any more, so `DATABASE_URL` must be set.

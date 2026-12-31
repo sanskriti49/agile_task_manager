@@ -1,17 +1,17 @@
-version: '3.8'
-
+# The whole stack on one machine:
+#   cp .env.example .env    (then set JWT_SECRET)
+#   docker compose up --build
+# and open http://localhost:3000
 services:
-  # 1. Primary Relational DB (ACID Task Graphs & Sprints)
   postgres:
     image: postgres:17-alpine
-    container_name: flux-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgrespassword}
       POSTGRES_DB: agile_task_manager
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432" # reachable from this machine only
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -20,65 +20,71 @@ services:
       timeout: 5s
       retries: 5
 
-  # 2. Document DB (Activity Stream & Audit Event Sourcing)
+  # Optional: activity history. Without it, history is kept in PostgreSQL.
   mongodb:
     image: mongo:7-jammy
-    container_name: flux-mongodb
     restart: unless-stopped
-    ports:
-      - "27017:27017"
     volumes:
       - mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
-  # 3. Distributed Cache & Socket.io Message Broker
+  # Passes live updates between API instances. It holds nothing worth keeping.
   redis:
     image: redis:7-alpine
-    container_name: flux-redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
-    volumes:
-      - redisdata:/data
 
-  # 4. Backend Node.js API Service
   server:
-    build:
-      context: ./server
-      dockerfile: Dockerfile
-    container_name: flux-api-server
+    build: ./server
     restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: 5000
-      DATABASE_URL: postgresql://postgres:postgrespassword@postgres:5432/agile_task_manager
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgrespassword}@postgres:5432/agile_task_manager
+      DATABASE_SSL: "false" # the database is on this private network
       MONGO_URI: mongodb://mongodb:27017/agile_task_manager
       REDIS_URL: redis://redis:6379
-      JWT_SECRET: supersecretjwtkeyfluxproduction
-      AWS_REGION: us-east-1
-      AWS_S3_BUCKET: flux-task-attachments
-    ports:
-      - "5000:5000"
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      UPLOAD_DIR: /app/uploads
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+    volumes:
+      - uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
       mongodb:
-        condition: service_started
+        condition: service_healthy
       redis:
         condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5000/api/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    stop_grace_period: 15s
 
-  # 5. React 19 Frontend Web Client
   client:
     build:
       context: ./client
-      dockerfile: Dockerfile
-    container_name: flux-client-spa
+      args:
+        VITE_API_URL: "" # same address as the page; nginx passes /api on
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     restart: unless-stopped
     ports:
       - "3000:80"
     depends_on:
-      - server
+      server:
+        condition: service_healthy
 
 volumes:
   pgdata:
   mongodata:
-  redisdata:
+  uploads:

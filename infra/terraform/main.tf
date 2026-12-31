@@ -60,8 +60,10 @@ resource "aws_db_instance" "postgres" {
   username               = var.db_username
   password               = var.db_password
   publicly_accessible    = false
-  skip_final_snapshot    = true
-  deletion_protection    = false
+  backup_retention_period   = var.environment == "prod" ? 7 : 1
+  skip_final_snapshot       = var.environment != "prod"
+  final_snapshot_identifier = "flux-postgres-${var.environment}-final"
+  deletion_protection       = var.environment == "prod"
 
   tags = {
     Environment = var.environment
