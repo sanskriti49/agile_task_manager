@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 
 const activityLogSchema = new mongoose.Schema(
 	{
+		// The outbox event's id, so delivering an event twice writes it once.
+		_id: { type: String, required: true },
 		projectId: {
 			type: String,
 			required: true,
@@ -14,8 +16,9 @@ const activityLogSchema = new mongoose.Schema(
 			index: true,
 		},
 		userId: {
+			// Null for changes made by the git webhook rather than a person.
 			type: String,
-			required: true,
+			default: null,
 		},
 		userName: {
 			type: String,
@@ -43,6 +46,9 @@ const activityLogSchema = new mongoose.Schema(
 				"DEPENDENCY_ADDED",
 				"DEPENDENCY_REMOVED",
 				"LABEL_ADDED",
+				"GIT_COMMIT_LINKED",
+				"ATTACHMENT_ADDED",
+				"ATTACHMENT_DELETED",
 			],
 			required: true,
 		},
@@ -58,7 +64,7 @@ const activityLogSchema = new mongoose.Schema(
 		},
 	},
 	{
-		timestamps: true,
+		timestamps: { createdAt: true, updatedAt: false },
 	},
 );
 activityLogSchema.index({ projectId: 1, createdAt: -1 });

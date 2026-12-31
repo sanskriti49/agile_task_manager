@@ -1,18 +1,10 @@
 const express = require("express");
+const webhooks = require("../controllers/webhookController");
+const { asyncHandler: h } = require("../middleware/errorHandler");
+
 const router = express.Router();
-const webhookController = require("../controllers/webhookController");
-const { authenticate, requireProjectMember } = require("../middleware/auth");
-const { asyncHandler } = require("../middleware/errorHandler");
 
-// Public endpoint for GitHub/GitLab webhooks
-router.post("/git", asyncHandler(webhookController.handleGitWebhook));
-
-// Authenticated helper endpoint for UI/CLI manual commit simulation
-router.post(
-	"/tasks/:taskId/commits",
-	authenticate,
-	requireProjectMember,
-	asyncHandler(webhookController.simulateCommitLink),
-);
+// Called by GitHub or GitLab, and authenticated by the project's webhook secret.
+router.post("/git/:projectId", h(webhooks.handleGitWebhook));
 
 module.exports = router;

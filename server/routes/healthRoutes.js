@@ -1,63 +1,40 @@
 const express = require("express");
-const router = express.Router();
-const { pool } = require("../config/db");
 const mongoose = require("mongoose");
-const os = require("os");
+const { pool } = require("../config/db");
 
-const startTime = Date.now();
+const router = express.Router();
 
-router.get("/health", async (req, res) => {
-	const dbStart = Date.now();
-	let postgresStatus = "healthy";
-	let postgresLatencyMs = 0;
+/** Is this process running? Restart it if not. Deliberately checks nothing else. */
+router.get("/live", (_req, res) => res.json({ status: "OK" }));
 
+/**
+ * Can it serve requests? Only PostgreSQL decides that. MongoDB and Redis are
+ * reported but optional: without them the app degrades rather than stops.
+ */
+router.get("/health", async (_req, res) => {
+	const started = Date.now();
+	let postgresql;
+	let outbox = null;
 	try {
-		await pool.query("SELECT 1");
-		postgresLatencyMs = Date.now() - dbStart;
+		const { rows } = await pool.query(
+			`SELECT COUNT(*)::INT AS waiting, COUNT(*) FILTER (WHERE attempts > 0)::INT AS retrying FROM public.outbox`,
+		);
+		postgresql = { status: "healthy", latencyMs: Date.now() - started };
+		outbox = rows[0];
 	} catch (err) {
-		postgresStatus = `unhealthy: ${err.message}`;
+		console.error("Health check:", err.message);
+		postgresql = { status: "unhealthy" };
 	}
-
-	const mongoState = mongoose.connection.readyState;
-	const mongoStatusMap = {
-		0: "disconnected",
-		1: "connected",
-		2: "connecting",
-		3: "disconnecting",
-	};
-	const mongoStatus = mongoStatusMap[mongoState] || "unknown";
-
-	const isHealthy = postgresStatus === "healthy";
-
-	const payload = {
-		status: isHealthy ? "OK" : "DEGRADED",
-		timestamp: new Date().toISOString(),
-		uptimeSeconds: Math.floor((Date.now() - startTime) / 1000),
-		environment: process.env.NODE_ENV || "development",
-		version: "2.1.0",
+	const healthy = postgresql.status === "healthy";
+	res.status(healthy ? 200 : 503).json({
+		status: healthy ? "OK" : "DEGRADED",
+		uptimeSeconds: Math.floor(process.uptime()),
 		services: {
-			postgresql: {
-				status: postgresStatus,
-				latencyMs: postgresLatencyMs,
-			},
-			mongodb: {
-				status: mongoStatus,
-			},
+			postgresql,
+			mongodb: { status: mongoose.connection.readyState === 1 ? "connected" : "not connected" },
 		},
-		system: {
-			nodeVersion: process.version,
-			platform: process.platform,
-			memoryUsageMb: {
-				rss: Math.round(process.memoryUsage().rss / 1024 / 1024),
-				heapUsed: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),
-				heapTotal: Math.round(process.memoryUsage().heapTotal / 1024 / 1024),
-			},
-			loadAvg: os.loadavg(),
-			freeMemoryMb: Math.round(os.freemem() / 1024 / 1024),
-		},
-	};
-
-	res.status(isHealthy ? 200 : 503).json(payload);
+		outbox,
+	});
 });
 
 module.exports = router;

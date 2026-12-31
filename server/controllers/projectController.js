@@ -1,403 +1,405 @@
-const { pool } = require("../config/db");
-const ActivityLog = require("../models/ActivityLog");
+const crypto = require("crypto");
+const { pool, withTransaction } = require("../config/db");
+const { HttpError } = require("../utils/httpError");
+const { logActivity } = require("../services/activity");
+const { notify } = require("../services/notifications");
+const { emitToProject, evict } = require("../services/realtime");
+const { ISSUE_SELECT, STATUS_LABEL, actorName } = require("../services/issues");
+
+const DEFAULT_WIP = { inprogress: 4, inreview: 3 };
+const INVITE_DAYS = 7;
+
+const keyFromName = (name) => {
+	const words = name.toUpperCase().replace(/[^A-Z ]/g, "").split(/\s+/).filter(Boolean);
+	const key = words.length > 1 ? words.map((w) => w[0]).join("") : (words[0] || "");
+	return key.length >= 2 ? key.slice(0, 5) : "PRJ";
+};
 
 exports.getUserProjects = async (req, res) => {
-	const userId = req.user.userId;
-
-	const query = `
-        SELECT 
-            p.id,
-            p.name,
-            p.description,
-            p.created_at,
-            pm.role,
-            COUNT(t.id)::INT AS total_tickets,
-            COUNT(CASE WHEN t.status != 'done' THEN 1 END)::INT AS active_tickets,
-            COUNT(CASE WHEN t.status = 'done' THEN 1 END)::INT AS completed_tickets
-        FROM public.projects p
-        JOIN public.projects_members pm ON p.id = pm.project_id
-        LEFT JOIN public.tasks t ON p.id = t.project_id
-        WHERE pm.user_id = $1
-        GROUP BY p.id, pm.role
-        ORDER BY p.created_at DESC;
-    `;
-
-	const result = await pool.query(query, [userId]);
-	res.status(200).json(result.rows);
+	const { rows } = await pool.query(
+		`SELECT p.id, p.name, p.key, p.description, p.created_at, pm.role,
+			(SELECT COUNT(*)::INT FROM public.tasks t WHERE t.project_id = p.id AND t.status <> 'done') AS open_issues,
+			(SELECT COUNT(*)::INT FROM public.tasks t WHERE t.project_id = p.id AND t.status = 'done') AS done_issues,
+			(SELECT MAX(t.updated_at) FROM public.tasks t WHERE t.project_id = p.id) AS last_activity,
+			(SELECT row_to_json(s) FROM (
+				SELECT id, name, end_date::TEXT FROM public.sprints
+				WHERE project_id = p.id AND status = 'active') s) AS active_sprint,
+			(SELECT json_agg(json_build_object('id', u.id, 'name', u.name, 'avatar_url', u.avatar_url) ORDER BY m.joined_at)
+			 FROM public.projects_members m JOIN public.users u ON u.id = m.user_id
+			 WHERE m.project_id = p.id) AS members
+		 FROM public.projects p
+		 JOIN public.projects_members pm ON pm.project_id = p.id AND pm.user_id = $1
+		 ORDER BY last_activity DESC NULLS LAST, p.created_at DESC`,
+		[req.user.userId],
+	);
+	res.json(rows);
 };
 
 exports.createProject = async (req, res) => {
 	const { name, description } = req.body;
-	const userId = req.user.userId;
+	const { userId } = req.user;
 
-	if (!name || !name.trim()) {
-		return res.status(400).json({ message: "Project name is required" });
-	}
-
-	const client = await pool.connect();
-
-	try {
-		await client.query("BEGIN");
-
-		const projectRes = await client.query(
-			`INSERT INTO public.projects (name, description, created_by) 
-             VALUES ($1, $2, $3) 
-             RETURNING *`,
-			[name.trim(), description || "", userId],
+	const project = await withTransaction(async (db) => {
+		const { rows } = await db.query(
+			`INSERT INTO public.projects (name, description, key, created_by)
+			 VALUES ($1, $2, $3, $4) RETURNING id, name, key, description, created_at`,
+			[name, description, req.body.key || keyFromName(name), userId],
 		);
-		const newProject = projectRes.rows[0];
-
-		await client.query(
-			`INSERT INTO public.projects_members (project_id, user_id, role) 
-             VALUES ($1, $2, 'owner')`,
-			[newProject.id, userId],
+		await db.query(
+			"INSERT INTO public.projects_members (project_id, user_id, role) VALUES ($1, $2, 'owner')",
+			[rows[0].id, userId],
 		);
-
-		const defaultLimits = [
-			{ col: 'todo', limit: 10 },
-			{ col: 'inprogress', limit: 4 },
-			{ col: 'done', limit: 20 },
-			{ col: 'backlog', limit: 30 },
-		];
-		for (const d of defaultLimits) {
-			await client.query(
-				"INSERT INTO public.project_wip_limits (project_id, column_id, wip_limit) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
-				[newProject.id, d.col, d.limit],
+		for (const [column, limit] of Object.entries(DEFAULT_WIP)) {
+			await db.query(
+				"INSERT INTO public.project_wip_limits (project_id, column_id, wip_limit) VALUES ($1, $2, $3)",
+				[rows[0].id, column, limit],
 			);
 		}
-
-		await client.query("COMMIT");
-
-		const userRes = await pool.query(
-			"SELECT name FROM public.users WHERE id = $1",
-			[userId],
-		);
-		const userName = userRes.rows[0]?.name || "User";
-
-		await ActivityLog.create({
-			projectId: newProject.id,
+		await logActivity(db, {
+			projectId: rows[0].id,
 			userId,
-			userName,
+			userName: await actorName(db, userId),
 			action: "PROJECT_MEMBER_ADDED",
-			message: `Created workspace "${newProject.name}"`,
-			newValue: { role: "owner" },
-		}).catch((err) => console.error("MongoDB ActivityLog Error:", err));
-
-		res.status(201).json(newProject);
-	} catch (error) {
-		await client.query("ROLLBACK");
-		throw error;
-	} finally {
-		client.release();
-	}
+			message: `created the project ${name}`,
+		});
+		return rows[0];
+	});
+	res.status(201).json({ ...project, role: "owner" });
 };
 
 exports.getProjectById = async (req, res) => {
 	const { projectId } = req.params;
-
-	const projectRes = await pool.query(
-		`SELECT p.*, 
-                json_agg(DISTINCT jsonb_build_object('id', u.id, 'name', u.name, 'email', u.email, 'avatar', u.avatar_url, 'role', pm.role)) AS members
-         FROM public.projects p
-         JOIN public.projects_members pm ON p.id = pm.project_id
-         JOIN public.users u ON pm.user_id = u.id
-         WHERE p.id = $1
-         GROUP BY p.id`,
-		[projectId],
-	);
-
-	if (projectRes.rows.length === 0) {
-		return res.status(404).json({ message: "Project not found" });
-	}
-
-	const project = projectRes.rows[0];
-
-	const tasksRes = await pool.query(
-		`SELECT 
-            t.*,
-            u.name AS assignee_name,
-            u.avatar_url AS assignee_avatar,
-            s.name AS sprint_name,
-            s.status AS sprint_status,
-            COUNT(DISTINCT st.id)::INT AS total_subtasks,
-            COUNT(DISTINCT CASE WHEN st.is_completed = TRUE THEN st.id END)::INT AS completed_subtasks,
-            COUNT(DISTINCT c.id)::INT AS comments_count,
-            COUNT(DISTINCT td.id)::INT AS blockers_count
-         FROM public.tasks t
-         LEFT JOIN public.users u ON t.assigned_to = u.id
-         LEFT JOIN public.sprints s ON t.sprint_id = s.id
-         LEFT JOIN public.subtasks st ON t.id = st.task_id
-         LEFT JOIN public.comments c ON t.id = c.task_id
-         LEFT JOIN public.task_dependencies td ON t.id = td.depends_on_task_id AND td.dependency_type = 'blocks'
-         WHERE t.project_id = $1
-         GROUP BY t.id, u.name, u.avatar_url, s.name, s.status
-         ORDER BY t.position ASC, t.created_at DESC`,
-		[projectId],
-	);
-
-	const wipRes = await pool.query(
-		"SELECT column_id, wip_limit FROM public.project_wip_limits WHERE project_id = $1",
-		[projectId],
-	);
-	const wipLimits = {};
-	wipRes.rows.forEach((r) => {
-		wipLimits[r.column_id] = r.wip_limit;
-	});
-
-	const sprintRes = await pool.query(
-		"SELECT * FROM public.sprints WHERE project_id = $1 AND status = 'active' LIMIT 1",
-		[projectId],
-	);
-
-	res.status(200).json({
-		...project,
-		tasks: tasksRes.rows,
-		wipLimits,
-		activeSprint: sprintRes.rows[0] || null,
+	const [project, members, limits] = await Promise.all([
+		pool.query("SELECT id, name, key, description, created_at FROM public.projects WHERE id = $1", [projectId]),
+		pool.query(
+			`SELECT u.id, u.name, u.email, u.avatar_url, pm.role, pm.joined_at
+			 FROM public.projects_members pm JOIN public.users u ON u.id = pm.user_id
+			 WHERE pm.project_id = $1 ORDER BY u.name`,
+			[projectId],
+		),
+		pool.query("SELECT column_id, wip_limit FROM public.project_wip_limits WHERE project_id = $1", [projectId]),
+	]);
+	res.json({
+		...project.rows[0],
+		role: req.projectRole,
+		members: members.rows,
+		wipLimits: Object.fromEntries(limits.rows.map((r) => [r.column_id, r.wip_limit])),
 	});
 };
 
-exports.addProjectMember = async (req, res) => {
-	const { projectId } = req.params;
-	const { email, role = "member" } = req.body;
-	const actorId = req.user.userId;
-
-	if (!email) {
-		return res.status(400).json({ message: "User email is required" });
-	}
-
-	const userRes = await pool.query(
-		"SELECT id, name, email, avatar_url FROM public.users WHERE email = $1",
-		[email.toLowerCase().trim()],
+/**
+ * Issues for the board and backlog. Work finished in a closed sprint, or more
+ * than two weeks ago outside one, is left out so the payload stays proportional
+ * to live work instead of to the project's age. It is still reachable by search.
+ */
+exports.getProjectIssues = async (req, res) => {
+	const { rows } = await pool.query(
+		`${ISSUE_SELECT}
+		 LEFT JOIN public.sprints s ON s.id = t.sprint_id
+		 WHERE t.project_id = $1 AND NOT (
+			t.status = 'done' AND CASE
+				WHEN s.id IS NULL THEN t.completed_at < NOW() - INTERVAL '14 days'
+				ELSE s.status = 'completed'
+			END)
+		 ORDER BY t.position`,
+		[req.params.projectId],
 	);
+	res.json(rows);
+};
 
-	if (userRes.rows.length === 0) {
-		return res.status(404).json({ message: "No user found with this email" });
-	}
+const csvCell = (value) => {
+	let text = value === null || value === undefined ? "" : String(value);
+	// Excel and Sheets run a cell that starts with one of these as a formula.
+	if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+	return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
 
-	const targetUser = userRes.rows[0];
-
-	const existingMember = await pool.query(
-		"SELECT * FROM public.projects_members WHERE project_id = $1 AND user_id = $2",
-		[projectId, targetUser.id],
+/** Every issue in the project as CSV, with headings other trackers recognise. */
+exports.exportIssues = async (req, res) => {
+	const { rows } = await pool.query(
+		`SELECT t.*, u.email AS assignee, s.name AS sprint
+		 FROM public.tasks t
+		 LEFT JOIN public.users u ON u.id = t.assigned_to
+		 LEFT JOIN public.sprints s ON s.id = t.sprint_id
+		 WHERE t.project_id = $1 ORDER BY t.created_at, t.task_key`,
+		[req.params.projectId],
 	);
+	const columns = {
+		"Issue key": (t) => t.task_key,
+		"Issue Type": (t) => t.type,
+		Summary: (t) => t.title,
+		Description: (t) => t.description,
+		Status: (t) => STATUS_LABEL[t.status],
+		Priority: (t) => t.priority,
+		Assignee: (t) => t.assignee,
+		Sprint: (t) => t.sprint,
+		"Story Points": (t) => t.story_points,
+		"Due Date": (t) => t.due_date,
+		Labels: (t) => t.tags.join(" "),
+		Created: (t) => t.created_at.toISOString(),
+		Resolved: (t) => t.completed_at?.toISOString(),
+	};
+	const lines = [
+		Object.keys(columns).join(","),
+		...rows.map((t) => Object.values(columns).map((read) => csvCell(read(t))).join(",")),
+	];
+	res.type("text/csv").attachment("issues.csv").send(`${lines.join("\r\n")}\r\n`);
+};
 
-	if (existingMember.rows.length > 0) {
-		return res
-			.status(409)
-			.json({ message: "User is already a member of this project" });
-	}
-
-	await pool.query(
-		"INSERT INTO public.projects_members (project_id, user_id, role) VALUES ($1, $2, $3)",
-		[projectId, targetUser.id, role],
+/** Resolve a link such as ?issue=FLUX-103 to an issue. */
+exports.getIssueByKey = async (req, res) => {
+	const { rows } = await pool.query(
+		"SELECT id FROM public.tasks WHERE project_id = $1 AND task_key = $2",
+		[req.params.projectId, String(req.params.key).toUpperCase()],
 	);
-
-	const actorRes = await pool.query(
-		"SELECT name FROM public.users WHERE id = $1",
-		[actorId],
-	);
-	const actorName = actorRes.rows[0]?.name || "Admin";
-
-	await pool.query(
-		`INSERT INTO public.notifications (user_id, actor_id, project_id, type, title, message)
-         VALUES ($1, $2, $3, 'assignment', $4, $5)`,
-		[
-			targetUser.id,
-			actorId,
-			projectId,
-			"Added to Project",
-			`${actorName} added you to the project as ${role}.`,
-		],
-	);
-
-	await ActivityLog.create({
-		projectId,
-		userId: actorId,
-		userName: actorName,
-		action: "PROJECT_MEMBER_ADDED",
-		message: `Added ${targetUser.name} to the project as ${role}`,
-		newValue: { addedUserId: targetUser.id, role },
-	}).catch((err) => console.error("MongoDB ActivityLog Error:", err));
-
-	const io = req.app.get("io");
-	if (io) {
-		io.to(projectId).emit("member_added", {
-			projectId,
-			user: targetUser,
-			role,
-		});
-	}
-
-	res.status(201).json({
-		message: "Member added successfully",
-		member: { ...targetUser, role },
-	});
+	if (!rows[0]) throw new HttpError(404, "Issue not found");
+	res.json(rows[0]);
 };
 
 exports.updateProject = async (req, res) => {
 	const { projectId } = req.params;
-	const { name, description } = req.body;
+	const { name = null, description = null, key = null } = req.body;
 
-	if (!name || !name.trim()) {
-		return res.status(400).json({ message: "Project name cannot be empty" });
-	}
-
-	const result = await pool.query(
-		`UPDATE public.projects 
-         SET name = COALESCE($1, name), 
-             description = COALESCE($2, description)
-         WHERE id = $3 
-         RETURNING *`,
-		[name.trim(), description, projectId],
-	);
-
-	if (result.rows.length === 0) {
-		return res.status(404).json({ message: "Project not found" });
-	}
-
-	res.status(200).json(result.rows[0]);
+	const project = await withTransaction(async (db) => {
+		const { rows: prev } = await db.query("SELECT key FROM public.projects WHERE id = $1 FOR UPDATE", [projectId]);
+		const { rows } = await db.query(
+			`UPDATE public.projects
+			 SET name = COALESCE($1, name), description = COALESCE($2, description), key = COALESCE($3, key)
+			 WHERE id = $4 RETURNING id, name, key, description`,
+			[name, description, key, projectId],
+		);
+		if (key && key !== prev[0].key) {
+			await db.query(
+				`UPDATE public.tasks SET task_key = $1 || SUBSTRING(task_key FROM '-[0-9]+$')
+				 WHERE project_id = $2 AND split_part(task_key, '-', 1) = $3`,
+				[key, projectId, prev[0].key],
+			);
+		}
+		return rows[0];
+	});
+	emitToProject(projectId, "project:changed");
+	res.json(project);
 };
 
 exports.setWipLimits = async (req, res) => {
 	const { projectId } = req.params;
 	const { columnId, limit } = req.body;
-
-	if (!columnId || limit === undefined) {
-		return res.status(400).json({ message: "columnId and limit are required" });
+	if (limit) {
+		await pool.query(
+			`INSERT INTO public.project_wip_limits (project_id, column_id, wip_limit) VALUES ($1, $2, $3)
+			 ON CONFLICT (project_id, column_id) DO UPDATE SET wip_limit = EXCLUDED.wip_limit`,
+			[projectId, columnId, limit],
+		);
+	} else {
+		await pool.query("DELETE FROM public.project_wip_limits WHERE project_id = $1 AND column_id = $2", [
+			projectId,
+			columnId,
+		]);
 	}
+	emitToProject(projectId, "project:changed");
+	res.json({ columnId, limit });
+};
 
-	await pool.query(
-		`INSERT INTO public.project_wip_limits (project_id, column_id, wip_limit)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (project_id, column_id) DO UPDATE SET wip_limit = EXCLUDED.wip_limit`,
-		[projectId, columnId, parseInt(limit, 10)],
+exports.deleteProject = async (req, res) => {
+	if (req.projectRole !== "owner") throw new HttpError(403, "Only the project owner can delete it");
+	const { projectId } = req.params;
+	// Everything that belongs to a project cascades from this row.
+	await pool.query("DELETE FROM public.projects WHERE id = $1", [projectId]);
+	emitToProject(projectId, "project:deleted");
+	res.json({ id: projectId });
+};
+
+// Members --------------------------------------------------------------------
+
+const getMember = async (projectId, userId) => {
+	const { rows } = await pool.query(
+		`SELECT pm.role, u.name FROM public.projects_members pm JOIN public.users u ON u.id = pm.user_id
+		 WHERE pm.project_id = $1 AND pm.user_id = $2`,
+		[projectId, userId],
 	);
+	if (!rows[0]) throw new HttpError(404, "That person is not in this project");
+	return rows[0];
+};
 
-	res.status(200).json({ message: "WIP limit updated", columnId, limit });
+exports.addProjectMember = async (req, res) => {
+	const { projectId } = req.params;
+	const { email, role } = req.body;
+	const { userId: actorId } = req.user;
+
+	const { rows } = await pool.query(
+		"SELECT id, name, email, avatar_url FROM public.users WHERE email = $1",
+		[email],
+	);
+	const user = rows[0];
+	if (!user) {
+		throw new HttpError(404, "Nobody has signed up with that email yet. Send them an invite link instead.");
+	}
+	await withTransaction(async (db) => {
+		const { rowCount } = await db.query(
+			`INSERT INTO public.projects_members (project_id, user_id, role) VALUES ($1, $2, $3)
+			 ON CONFLICT DO NOTHING`,
+			[projectId, user.id, role],
+		);
+		if (!rowCount) throw new HttpError(409, `${user.name} is already in this project`);
+
+		const name = await actorName(db, actorId);
+		const { rows: project } = await db.query("SELECT name FROM public.projects WHERE id = $1", [projectId]);
+		await notify(db, {
+			userIds: [user.id],
+			actorId,
+			projectId,
+			type: "member_added",
+			title: project[0].name,
+			message: `${name} added you to ${project[0].name}`,
+		});
+		await logActivity(db, {
+			projectId,
+			userId: actorId,
+			userName: name,
+			action: "PROJECT_MEMBER_ADDED",
+			message: `added ${user.name} to the project`,
+		});
+	});
+	emitToProject(projectId, "project:changed");
+	res.status(201).json({ ...user, role });
 };
 
 exports.removeProjectMember = async (req, res) => {
 	const { projectId, userId } = req.params;
-	const actorId = req.user.userId;
-
-	const memberCheck = await pool.query(
-		"SELECT role FROM public.projects_members WHERE project_id = $1 AND user_id = $2",
-		[projectId, userId],
-	);
-
-	if (memberCheck.rows.length === 0) {
-		return res.status(404).json({ message: "Member not found in this project" });
+	const isSelf = userId === req.user.userId;
+	if (!isSelf && !["owner", "admin"].includes(req.projectRole)) {
+		throw new HttpError(403, "Only project owners and admins can remove people");
+	}
+	const member = await getMember(projectId, userId);
+	if (member.role === "owner") throw new HttpError(400, "The project owner cannot be removed");
+	if (!isSelf && member.role === "admin" && req.projectRole !== "owner") {
+		throw new HttpError(403, "Only the owner can remove an admin");
 	}
 
-	if (memberCheck.rows[0].role === "owner") {
-		return res.status(400).json({ message: "Cannot remove project owner" });
-	}
-
-	await pool.query(
-		"DELETE FROM public.projects_members WHERE project_id = $1 AND user_id = $2",
-		[projectId, userId],
-	);
-
-	await pool.query(
-		"UPDATE public.tasks SET assigned_to = NULL WHERE project_id = $1 AND assigned_to = $2",
-		[projectId, userId],
-	);
-
-	const io = req.app.get("io");
-	if (io) {
-		io.to(projectId).emit("member_removed", { projectId, userId });
-	}
-
-	res.status(200).json({ message: "Member removed from workspace", userId });
+	await withTransaction(async (db) => {
+		await db.query("DELETE FROM public.projects_members WHERE project_id = $1 AND user_id = $2", [projectId, userId]);
+		await db.query("UPDATE public.tasks SET assigned_to = NULL WHERE project_id = $1 AND assigned_to = $2", [
+			projectId,
+			userId,
+		]);
+		await logActivity(db, {
+			projectId,
+			userId: req.user.userId,
+			userName: await actorName(db, req.user.userId),
+			action: "PROJECT_MEMBER_REMOVED",
+			message: isSelf ? "left the project" : `removed ${member.name} from the project`,
+		});
+	});
+	evict(projectId, userId);
+	emitToProject(projectId, "project:changed");
+	emitToProject(projectId, "issues:refresh");
+	res.json({ id: userId });
 };
 
 exports.updateMemberRole = async (req, res) => {
 	const { projectId, userId } = req.params;
 	const { role } = req.body;
-
-	if (!role || !["owner", "admin", "member", "viewer"].includes(role)) {
-		return res.status(400).json({ message: "Invalid role specified" });
+	const member = await getMember(projectId, userId);
+	if (member.role === "owner") throw new HttpError(400, "The owner's role cannot be changed");
+	if ((role === "admin" || member.role === "admin") && req.projectRole !== "owner") {
+		throw new HttpError(403, "Only the owner can add or change admins");
 	}
-
-	await pool.query(
-		"UPDATE public.projects_members SET role = $1 WHERE project_id = $2 AND user_id = $3",
-		[role, projectId, userId],
-	);
-
-	res.status(200).json({ message: "Role updated successfully", userId, role });
+	await pool.query("UPDATE public.projects_members SET role = $1 WHERE project_id = $2 AND user_id = $3", [
+		role,
+		projectId,
+		userId,
+	]);
+	emitToProject(projectId, "project:changed");
+	res.json({ id: userId, role });
 };
 
-exports.deleteProject = async (req, res) => {
-	const { projectId } = req.params;
-	const userId = req.user.userId;
+// Invite links ---------------------------------------------------------------
 
-	const memberRes = await pool.query(
-		"SELECT role FROM public.projects_members WHERE project_id = $1 AND user_id = $2",
-		[projectId, userId],
+exports.listInvites = async (req, res) => {
+	const { rows } = await pool.query(
+		`SELECT id, token, role, expires_at FROM public.project_invites
+		 WHERE project_id = $1 AND expires_at > NOW() ORDER BY created_at DESC`,
+		[req.params.projectId],
 	);
+	res.json(rows);
+};
 
-	if (
-		memberRes.rows.length === 0 ||
-		!["owner", "admin"].includes(memberRes.rows[0].role)
-	) {
-		return res.status(403).json({
-			message: "Only workspace owners/admins can delete a workspace",
+exports.createInvite = async (req, res) => {
+	if (req.body.role === "admin" && req.projectRole !== "owner") {
+		throw new HttpError(403, "Only the owner can invite admins");
+	}
+	const { rows } = await pool.query(
+		`INSERT INTO public.project_invites (project_id, token, role, created_by, expires_at)
+		 VALUES ($1, $2, $3, $4, NOW() + make_interval(days => $5))
+		 RETURNING id, token, role, expires_at`,
+		[
+			req.params.projectId,
+			crypto.randomBytes(24).toString("base64url"),
+			req.body.role,
+			req.user.userId,
+			INVITE_DAYS,
+		],
+	);
+	res.status(201).json(rows[0]);
+};
+
+exports.revokeInvite = async (req, res) => {
+	await pool.query("DELETE FROM public.project_invites WHERE id = $1 AND project_id = $2", [
+		req.params.inviteId,
+		req.params.projectId,
+	]);
+	res.json({ id: req.params.inviteId });
+};
+
+const findInvite = async (token) => {
+	const { rows } = await pool.query(
+		`SELECT i.project_id, i.role, p.name AS project_name, u.name AS invited_by
+		 FROM public.project_invites i
+		 JOIN public.projects p ON p.id = i.project_id
+		 LEFT JOIN public.users u ON u.id = i.created_by
+		 WHERE i.token = $1 AND i.expires_at > NOW()`,
+		[token],
+	);
+	if (!rows[0]) throw new HttpError(404, "This invite link has expired or been revoked");
+	return rows[0];
+};
+
+exports.getInvite = async (req, res) => {
+	const { project_name, invited_by, role } = await findInvite(req.params.token);
+	res.json({ project_name, invited_by, role });
+};
+
+exports.acceptInvite = async (req, res) => {
+	const invite = await findInvite(req.params.token);
+	const { rowCount } = await pool.query(
+		`INSERT INTO public.projects_members (project_id, user_id, role) VALUES ($1, $2, $3)
+		 ON CONFLICT DO NOTHING`,
+		[invite.project_id, req.user.userId, invite.role],
+	);
+	if (rowCount) {
+		await logActivity(pool, {
+			projectId: invite.project_id,
+			userId: req.user.userId,
+			userName: await actorName(pool, req.user.userId),
+			action: "PROJECT_MEMBER_ADDED",
+			message: "joined the project",
 		});
+		emitToProject(invite.project_id, "project:changed");
 	}
-
-	const client = await pool.connect();
-	try {
-		await client.query("BEGIN");
-		await client.query(
-			"DELETE FROM public.task_dependencies WHERE task_id IN (SELECT id FROM public.tasks WHERE project_id = $1)",
-			[projectId],
-		);
-		await client.query(
-			"DELETE FROM public.subtasks WHERE task_id IN (SELECT id FROM public.tasks WHERE project_id = $1)",
-			[projectId],
-		);
-		await client.query("DELETE FROM public.comments WHERE project_id = $1", [
-			projectId,
-		]);
-		await client.query("DELETE FROM public.notifications WHERE project_id = $1", [
-			projectId,
-		]);
-		await client.query("DELETE FROM public.project_wip_limits WHERE project_id = $1", [
-			projectId,
-		]);
-		await client.query("DELETE FROM public.tasks WHERE project_id = $1", [
-			projectId,
-		]);
-		await client.query("DELETE FROM public.sprints WHERE project_id = $1", [
-			projectId,
-		]);
-		await client.query("DELETE FROM public.projects_members WHERE project_id = $1", [
-			projectId,
-		]);
-		await client.query("DELETE FROM public.projects WHERE id = $1", [
-			projectId,
-		]);
-		await client.query("COMMIT");
-
-		res.status(200).json({ message: "Workspace deleted successfully", projectId });
-	} catch (err) {
-		await client.query("ROLLBACK");
-		throw err;
-	} finally {
-		client.release();
-	}
+	res.json({ projectId: invite.project_id });
 };
 
-exports.searchAllUsers = async (req, res) => {
-	const q = req.query.q || "";
-	const result = await pool.query(
-		`SELECT id, name, email, avatar_url 
-         FROM public.users 
-         WHERE name ILIKE $1 OR email ILIKE $1 
-         ORDER BY name ASC 
-         LIMIT 20`,
-		[`%${q.trim()}%`],
+// Git webhook ----------------------------------------------------------------
+
+exports.getWebhook = async (req, res) => {
+	const { rows } = await pool.query("SELECT webhook_secret FROM public.projects WHERE id = $1", [req.params.projectId]);
+	res.json({ secret: rows[0].webhook_secret });
+};
+
+exports.rotateWebhook = async (req, res) => {
+	const { rows } = await pool.query(
+		"UPDATE public.projects SET webhook_secret = $1 WHERE id = $2 RETURNING webhook_secret",
+		[crypto.randomBytes(24).toString("hex"), req.params.projectId],
 	);
-	res.status(200).json(result.rows);
+	res.json({ secret: rows[0].webhook_secret });
 };

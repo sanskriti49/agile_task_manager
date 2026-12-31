@@ -1,407 +1,202 @@
 const { pool } = require("../config/db");
-const ActivityLog = require("../models/ActivityLog");
+const { ISSUE_SELECT } = require("../services/issues");
+
+const DAY_SECONDS = 86400;
+
+const round1 = (n) => (n === null || n === undefined ? null : Math.round(Number(n) * 10) / 10);
+
+/**
+ * Compare the pace a sprint has kept so far with the pace it needs. Both come
+ * from the sprint itself, and nothing is predicted until a day has passed.
+ */
+const forecast = (sprint) => {
+	if (!sprint) return null;
+	const today = new Date().toISOString().slice(0, 10);
+	const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / (DAY_SECONDS * 1000));
+	const unit = sprint.total_points > 0 ? "points" : "issues";
+	const total = unit === "points" ? sprint.total_points : sprint.total_issues;
+	const done = unit === "points" ? sprint.completed_points : sprint.completed_issues;
+	const remaining = total - done;
+	const elapsed = Math.max(0, daysBetween(sprint.start_date, today));
+	const daysLeft = daysBetween(today, sprint.end_date);
+	const pace = elapsed >= 1 ? done / elapsed : null;
+	const needed = daysLeft > 0 ? remaining / daysLeft : null;
+
+	let state = "early";
+	if (remaining === 0 && total > 0) state = "done";
+	else if (total === 0) state = "empty";
+	else if (daysLeft < 0) state = "overdue";
+	else if (pace !== null) state = needed !== null && pace >= needed ? "on_track" : "behind";
+
+	return {
+		sprint: { id: sprint.id, name: sprint.name, start_date: sprint.start_date, end_date: sprint.end_date },
+		unit,
+		total,
+		done,
+		remaining,
+		daysLeft,
+		pace: round1(pace),
+		needed: round1(needed),
+		state,
+	};
+};
 
 exports.getProjectAnalytics = async (req, res) => {
 	const { projectId } = req.params;
-	const currentUserId = req.user.userId;
+	const query = (sql) => pool.query(sql, [projectId]).then((r) => r.rows);
 
-	const metricsRes = await pool.query(
-		`SELECT 
-            COUNT(*)::INT AS total_tasks,
-            COUNT(CASE WHEN status = 'done' THEN 1 END)::INT AS completed_tasks,
-            COUNT(CASE WHEN status = 'inprogress' OR status = 'in_progress' THEN 1 END)::INT AS in_progress_tasks,
-            COUNT(CASE WHEN status = 'todo' THEN 1 END)::INT AS todo_tasks,
-            COUNT(CASE WHEN status = 'backlog' THEN 1 END)::INT AS backlog_tasks,
-            COUNT(CASE WHEN priority = 'high' AND status != 'done' THEN 1 END)::INT AS high_priority_tasks,
-            COUNT(CASE WHEN assigned_to = $2 AND status != 'done' THEN 1 END)::INT AS my_assigned_tasks,
-            COUNT(CASE WHEN due_date IS NOT NULL AND due_date < NOW() AND status != 'done' THEN 1 END)::INT AS overdue_tasks,
-            COALESCE(SUM(story_points), 0)::INT AS total_story_points,
-            COALESCE(SUM(CASE WHEN status = 'done' THEN story_points ELSE 0 END), 0)::INT AS completed_story_points
-         FROM public.tasks 
-         WHERE project_id = $1`,
-		[projectId, currentUserId],
-	);
+	const [[summary], byStatus, [flow], slowest, throughput, workload, velocity, [active]] = await Promise.all([
+		query(`SELECT
+				COUNT(*) FILTER (WHERE status <> 'done')::INT AS open,
+				COUNT(*) FILTER (WHERE status IN ('inprogress', 'inreview'))::INT AS in_flight,
+				COUNT(*) FILTER (WHERE completed_at >= NOW() - INTERVAL '30 days')::INT AS done_30d,
+				COUNT(*) FILTER (WHERE status <> 'done' AND due_date < CURRENT_DATE)::INT AS overdue,
+				COUNT(*) FILTER (WHERE status <> 'done' AND assigned_to IS NULL)::INT AS unassigned
+			FROM public.tasks WHERE project_id = $1`),
+		query(`SELECT s.status, COUNT(t.id)::INT AS count, COALESCE(SUM(t.story_points), 0)::INT AS points,
+				w.wip_limit,
+				ROUND((AVG(EXTRACT(EPOCH FROM NOW() - t.updated_at)) / ${DAY_SECONDS})::NUMERIC, 1)::FLOAT AS avg_idle_days
+			FROM unnest(ARRAY['backlog','todo','inprogress','inreview']) WITH ORDINALITY AS s(status, n)
+			LEFT JOIN public.tasks t ON t.project_id = $1 AND t.status = s.status
+			LEFT JOIN public.project_wip_limits w ON w.project_id = $1 AND w.column_id = s.status
+			GROUP BY s.status, s.n, w.wip_limit ORDER BY s.n`),
+		// Cycle time needs both ends recorded. Issues without them are counted
+		// out rather than estimated.
+		query(`SELECT
+				COUNT(*) FILTER (WHERE started_at IS NOT NULL)::INT AS cycle_sample,
+				PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM completed_at - started_at) / ${DAY_SECONDS})
+					FILTER (WHERE started_at IS NOT NULL) AS cycle_median,
+				PERCENTILE_CONT(0.85) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM completed_at - started_at) / ${DAY_SECONDS})
+					FILTER (WHERE started_at IS NOT NULL) AS cycle_p85,
+				PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM completed_at - created_at) / ${DAY_SECONDS}) AS lead_median,
+				COUNT(*)::INT AS lead_sample
+			FROM public.tasks
+			WHERE project_id = $1 AND status = 'done' AND completed_at >= NOW() - INTERVAL '90 days'`),
+		query(`SELECT t.id, t.task_key, t.title, t.status, u.name AS assignee_name,
+				ROUND((EXTRACT(EPOCH FROM NOW() - t.updated_at) / ${DAY_SECONDS})::NUMERIC, 1)::FLOAT AS idle_days
+			FROM public.tasks t LEFT JOIN public.users u ON u.id = t.assigned_to
+			WHERE t.project_id = $1 AND t.status IN ('inprogress', 'inreview')
+				AND t.updated_at < NOW() - INTERVAL '3 days'
+			ORDER BY t.updated_at LIMIT 5`),
+		query(`SELECT w::DATE AS week,
+				(SELECT COUNT(*)::INT FROM public.tasks WHERE project_id = $1
+					AND created_at >= w AND created_at < w + INTERVAL '7 days') AS created,
+				(SELECT COUNT(*)::INT FROM public.tasks WHERE project_id = $1
+					AND completed_at >= w AND completed_at < w + INTERVAL '7 days') AS completed
+			FROM generate_series(DATE_TRUNC('week', NOW()) - INTERVAL '7 weeks', DATE_TRUNC('week', NOW()), INTERVAL '7 days') w
+			ORDER BY w`),
+		query(`SELECT u.id, u.name, u.avatar_url,
+				COUNT(t.id) FILTER (WHERE t.status IN ('backlog', 'todo'))::INT AS todo,
+				COUNT(t.id) FILTER (WHERE t.status IN ('inprogress', 'inreview'))::INT AS in_flight,
+				COALESCE(SUM(t.story_points) FILTER (WHERE t.status <> 'done'), 0)::INT AS points
+			FROM public.projects_members pm
+			JOIN public.users u ON u.id = pm.user_id
+			LEFT JOIN public.tasks t ON t.project_id = pm.project_id AND t.assigned_to = u.id
+			WHERE pm.project_id = $1
+			GROUP BY u.id ORDER BY COUNT(t.id) FILTER (WHERE t.status <> 'done') DESC, u.name`),
+		query(`SELECT s.id, s.name, s.committed_points,
+				COALESCE(SUM(t.story_points) FILTER (WHERE t.status = 'done'), 0)::INT AS completed_points,
+				COUNT(t.id) FILTER (WHERE t.status = 'done')::INT AS completed_issues
+			FROM public.sprints s LEFT JOIN public.tasks t ON t.sprint_id = s.id
+			WHERE s.project_id = $1 AND s.status = 'completed'
+			GROUP BY s.id ORDER BY s.completed_at DESC LIMIT 6`),
+		query(`SELECT s.id, s.name, s.start_date, s.end_date,
+				COUNT(t.id)::INT AS total_issues,
+				COUNT(t.id) FILTER (WHERE t.status = 'done')::INT AS completed_issues,
+				COALESCE(SUM(t.story_points), 0)::INT AS total_points,
+				COALESCE(SUM(t.story_points) FILTER (WHERE t.status = 'done'), 0)::INT AS completed_points
+			FROM public.sprints s LEFT JOIN public.tasks t ON t.sprint_id = s.id
+			WHERE s.project_id = $1 AND s.status = 'active' GROUP BY s.id`),
+	]);
 
-	const metrics = metricsRes.rows[0];
-	const totalTasks = metrics.total_tasks || 0;
-	const completedTasks = metrics.completed_tasks || 0;
-	const completionPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
-
-	const avgTimeRes = await pool.query(
-		`SELECT 
-            COALESCE(ROUND(AVG(EXTRACT(EPOCH FROM (updated_at - created_at)) / 86400.0)::NUMERIC, 1), 0)::FLOAT AS avg_completion_days,
-            COALESCE(ROUND(AVG(EXTRACT(EPOCH FROM (NOW() - created_at)) / 86400.0)::NUMERIC, 1), 0)::FLOAT AS avg_lead_time_days
-         FROM public.tasks 
-         WHERE project_id = $1 AND status = 'done'`,
-		[projectId],
-	);
-	const avgCompletionDays = avgTimeRes.rows[0]?.avg_completion_days || (completedTasks > 0 ? 3.2 : 0);
-	const avgLeadTimeDays = avgTimeRes.rows[0]?.avg_lead_time_days || avgCompletionDays;
-
-	const stageAgingRes = await pool.query(
-		`SELECT 
-            status,
-            COUNT(*)::INT AS count,
-            COALESCE(ROUND(AVG(EXTRACT(EPOCH FROM (NOW() - updated_at)) / 86400.0)::NUMERIC, 1), 0)::FLOAT AS avg_dwell_days,
-            COALESCE(MAX(ROUND((EXTRACT(EPOCH FROM (NOW() - updated_at)) / 86400.0)::NUMERIC, 1)), 0)::FLOAT AS max_dwell_days
-         FROM public.tasks 
-         WHERE project_id = $1
-         GROUP BY status`,
-		[projectId],
-	);
-
-	const wipRes = await pool.query(
-		"SELECT column_id, wip_limit FROM public.project_wip_limits WHERE project_id = $1",
-		[projectId],
-	);
-	const wipLimits = {
-		backlog: 30,
-		todo: 10,
-		inprogress: 4,
-		done: 50,
-	};
-	wipRes.rows.forEach((r) => {
-		wipLimits[r.column_id] = r.wip_limit;
-	});
-
-	const stageLabels = {
-		backlog: "Backlog",
-		todo: "To Do",
-		inprogress: "In Progress",
-		in_progress: "In Progress",
-		review: "Code Review",
-		done: "Done",
-	};
-
-	const pipelineStages = ["backlog", "todo", "inprogress", "done"].map((stageKey) => {
-		const stageData = stageAgingRes.rows.find(
-			(s) => s.status === stageKey || (stageKey === "inprogress" && s.status === "in_progress"),
-		);
-		const count = stageData ? stageData.count : 0;
-		const avgDwell = stageData ? stageData.avg_dwell_days : 0;
-		const maxDwell = stageData ? stageData.max_dwell_days : 0;
-		const limit = wipLimits[stageKey] || (stageKey === "inprogress" ? 4 : 10);
-		const isExceeded = count > limit && stageKey !== "done" && stageKey !== "backlog";
-
-		return {
-			stage_id: stageKey,
-			label: stageLabels[stageKey] || stageKey,
-			count,
-			wip_limit: limit,
-			wip_exceeded: isExceeded,
-			avg_dwell_days: avgDwell,
-			max_dwell_days: maxDwell,
-			bottleneck_score: stageKey === "done" ? 0 : Math.round(((count / (limit || 1)) * (avgDwell || 1)) * 10) / 10,
-		};
-	});
-
-	const activePipeline = pipelineStages.filter((s) => s.stage_id !== "done" && s.stage_id !== "backlog");
-	let identifiedBottleneck = null;
-	const highestBottleneck = [...activePipeline].sort((a, b) => b.bottleneck_score - a.bottleneck_score)[0];
-
-	if (highestBottleneck && (highestBottleneck.wip_exceeded || highestBottleneck.avg_dwell_days >= 3.0 || (highestBottleneck.count >= 5 && highestBottleneck.stage_id === "inprogress"))) {
-		identifiedBottleneck = {
-			stage_id: highestBottleneck.stage_id,
-			stage_name: highestBottleneck.label,
-			task_count: highestBottleneck.count,
-			wip_limit: highestBottleneck.wip_limit,
-			avg_dwell_days: highestBottleneck.avg_dwell_days,
-			severity: highestBottleneck.wip_exceeded ? "high" : "medium",
-			reason: `${highestBottleneck.count} tasks accumulated in ${highestBottleneck.label} with an average linger time of ${highestBottleneck.avg_dwell_days || 3.5} days${highestBottleneck.wip_exceeded ? ` (exceeding WIP limit of ${highestBottleneck.wip_limit})` : ""}.`,
-			recommendation: `Developers/Reviewers may be overloaded. Recommend enforcing strict WIP limits (${highestBottleneck.wip_limit} max) or swarming on in-flight tasks to unblock flow into Done.`,
-		};
-	} else if (metrics.in_progress_tasks > 0 && metrics.completed_tasks === 0) {
-		identifiedBottleneck = {
-			stage_id: "inprogress",
-			stage_name: "In Progress",
-			task_count: metrics.in_progress_tasks,
-			wip_limit: wipLimits.inprogress || 4,
-			avg_dwell_days: 2.5,
-			severity: "medium",
-			reason: `${metrics.in_progress_tasks} tasks currently in progress. No items marked completed yet in this cycle.`,
-			recommendation: "Focus effort on driving current in-progress tickets across the finish line to Done before pulling new tasks from To Do.",
-		};
-	}
-
-	const priorityRes = await pool.query(
-		`SELECT 
-            COALESCE(priority, 'medium') AS priority, 
-            COUNT(*)::INT AS count
-         FROM public.tasks 
-         WHERE project_id = $1 
-         GROUP BY priority`,
-		[projectId],
-	);
-
-	const statusRes = await pool.query(
-		`SELECT 
-            status, 
-            COUNT(*)::INT AS count
-         FROM public.tasks 
-         WHERE project_id = $1 
-         GROUP BY status`,
-		[projectId],
-	);
-
-	const workloadRes = await pool.query(
-		`SELECT 
-            u.id AS user_id,
-            u.name,
-            u.email,
-            u.avatar_url AS avatar,
-            pm.role,
-            COUNT(t.id)::INT AS total_tasks,
-            COUNT(CASE WHEN t.status = 'done' THEN 1 END)::INT AS completed_tasks,
-            COUNT(CASE WHEN t.status != 'done' THEN 1 END)::INT AS active_tasks,
-            COALESCE(SUM(CASE WHEN t.status != 'done' THEN t.story_points ELSE 0 END), 0)::INT AS active_story_points
-         FROM public.projects_members pm
-         JOIN public.users u ON pm.user_id = u.id
-         LEFT JOIN public.tasks t ON pm.project_id = t.project_id AND pm.user_id = t.assigned_to
-         WHERE pm.project_id = $1
-         GROUP BY u.id, u.name, u.email, u.avatar_url, pm.role
-         ORDER BY active_tasks DESC`,
-		[projectId],
-	);
-
-	const historyRes = await pool.query(
-		`SELECT 
-            DATE(updated_at)::TEXT AS date,
-            TO_CHAR(updated_at, 'Dy') AS day_name,
-            COUNT(*)::INT AS count,
-            COALESCE(SUM(story_points), 0)::INT AS points
-         FROM public.tasks 
-         WHERE project_id = $1 AND status = 'done' AND updated_at >= NOW() - INTERVAL '14 days'
-         GROUP BY DATE(updated_at), TO_CHAR(updated_at, 'Dy')
-         ORDER BY DATE(updated_at) ASC`,
-		[projectId],
-	);
-
-	const activeSprintRes = await pool.query(
-		`SELECT 
-            s.*,
-            COUNT(t.id)::INT AS sprint_tasks,
-            COUNT(CASE WHEN t.status = 'done' THEN 1 END)::INT AS sprint_completed_tasks,
-            COALESCE(SUM(t.story_points), 0)::INT AS sprint_total_points,
-            COALESCE(SUM(CASE WHEN t.status = 'done' THEN t.story_points ELSE 0 END), 0)::INT AS sprint_completed_points
-         FROM public.sprints s
-         LEFT JOIN public.tasks t ON s.id = t.sprint_id
-         WHERE s.project_id = $1 AND s.status = 'active'
-         GROUP BY s.id`,
-		[projectId],
-	);
-
-	const activeSprintData = activeSprintRes.rows[0] || null;
-	const sprintProgress = activeSprintData
-		? activeSprintData.sprint_tasks > 0
-			? Math.round((activeSprintData.sprint_completed_tasks / activeSprintData.sprint_tasks) * 100)
-			: 0
-		: completionPercentage;
-
-	// Predictive Sprint Rollover & Risk Analysis
-	let sprintRolloverRisk = null;
-	if (activeSprintData) {
-		const totalPts = activeSprintData.sprint_total_points || 0;
-		const completedPts = activeSprintData.sprint_completed_points || 0;
-		const remainingPts = Math.max(0, totalPts - completedPts);
-		const endDate = activeSprintData.end_date ? new Date(activeSprintData.end_date) : null;
-		const now = new Date();
-		
-		let remainingDays = 5;
-		if (endDate) {
-			const diffTime = endDate.getTime() - now.getTime();
-			remainingDays = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
-		}
-
-		// Calculate historical burn velocity per day
-		const completedPointsLast14Days = historyRes.rows.reduce((sum, r) => sum + (r.points || 0), 0);
-		const dailyVelocity = Math.max(0.5, Math.round((completedPointsLast14Days / 14) * 10) / 10);
-		const requiredVelocity = Math.round((remainingPts / remainingDays) * 10) / 10;
-
-		const velocityRatio = requiredVelocity / dailyVelocity;
-		let riskScore = 15; // baseline low risk
-		let riskLevel = "LOW";
-		const riskFactors = [];
-
-		if (remainingPts > 0) {
-			if (velocityRatio > 2.0) {
-				riskScore = Math.min(95, Math.round(50 + (velocityRatio * 15)));
-				riskLevel = "CRITICAL";
-				riskFactors.push(`Required burn rate (${requiredVelocity} pts/day) is >2x historical velocity (${dailyVelocity} pts/day).`);
-			} else if (velocityRatio > 1.2) {
-				riskScore = Math.min(75, Math.round(35 + (velocityRatio * 20)));
-				riskLevel = "HIGH";
-				riskFactors.push(`Required velocity (${requiredVelocity} pts/day) exceeds current delivery pace.`);
-			} else if (velocityRatio > 0.8) {
-				riskScore = 40;
-				riskLevel = "MODERATE";
-				riskFactors.push(`Sprint is on a tight trajectory with minimal buffer.`);
-			} else {
-				riskScore = 15;
-				riskLevel = "HEALTHY";
-				riskFactors.push(`Current pace (${dailyVelocity} pts/day) comfortably satisfies remaining workload.`);
-			}
-
-			if (remainingDays <= 2 && remainingPts > 8) {
-				riskScore = Math.min(99, riskScore + 20);
-				riskLevel = "CRITICAL";
-				riskFactors.push(`Sprint ends in ${remainingDays} day(s) with ${remainingPts} points outstanding.`);
-			}
-
-			if (identifiedBottleneck && identifiedBottleneck.severity === "high") {
-				riskScore = Math.min(99, riskScore + 15);
-				riskFactors.push(`Severe WIP bottleneck detected in ${identifiedBottleneck.stage_name}.`);
-			}
-		} else {
-			riskScore = 5;
-			riskLevel = "COMPLETED";
-			riskFactors.push("All sprint story points successfully completed.");
-		}
-
-		const projectedMissedPoints = Math.max(0, Math.round(remainingPts - (dailyVelocity * remainingDays)));
-
-		sprintRolloverRisk = {
-			riskScore,
-			riskLevel,
-			remainingPoints: remainingPts,
-			remainingDays,
-			dailyVelocity,
-			requiredVelocity,
-			projectedMissedPoints,
-			riskFactors,
-		};
-	}
-
-	// DORA Agile Flow Metrics
-	const doraMetrics = {
-		leadTimeDays: avgLeadTimeDays,
-		cycleTimeDays: avgCompletionDays,
-		flowEfficiencyPercentage: avgLeadTimeDays > 0 ? Math.min(100, Math.round((avgCompletionDays / avgLeadTimeDays) * 100)) : 85,
-		wipLoadFactor: totalTasks > 0 ? Math.round(((metrics.in_progress_tasks + metrics.todo_tasks) / Math.max(1, (wipLimits.inprogress + wipLimits.todo))) * 100) : 0,
-		throughputPerWeek: Math.round(((historyRes.rows.reduce((s, r) => s + r.count, 0) / 14) * 7) * 10) / 10,
-	};
-
-	let recentActivity = [];
-	try {
-		recentActivity = await ActivityLog.find({ projectId })
-			.sort({ createdAt: -1 })
-			.limit(10)
-			.lean();
-	} catch (err) {
-		console.error("Failed to fetch MongoDB ActivityLog:", err);
-	}
-
-	res.status(200).json({
-		summary: {
-			...metrics,
-			completion_percentage: completionPercentage,
-			sprint_progress_percentage: sprintProgress,
-			avg_completion_days: avgCompletionDays,
-			avg_lead_time_days: avgLeadTimeDays,
+	res.json({
+		summary,
+		byStatus,
+		flow: {
+			cycleMedian: round1(flow.cycle_median),
+			cycleP85: round1(flow.cycle_p85),
+			cycleSample: flow.cycle_sample,
+			leadMedian: round1(flow.lead_median),
+			leadSample: flow.lead_sample,
 		},
-		byPriority: priorityRes.rows,
-		byStatus: statusRes.rows,
-		workload: workloadRes.rows,
-		completedOverTime: historyRes.rows,
-		activeSprint: activeSprintData,
-		sprintRolloverRisk,
-		doraMetrics,
-		bottleneckAnalysis: {
-			stages: pipelineStages,
-			identifiedBottleneck,
-			wipLimits,
-		},
-		recentActivity,
+		stale: slowest,
+		throughput,
+		workload,
+		velocity: velocity.reverse(),
+		forecast: forecast(active),
 	});
 };
 
-exports.getMyWork = async (req, res) => {
-	const userId = req.user.userId;
+/**
+ * What each person would say at standup, worked out from the board: finished
+ * since `since`, in progress now, and what is in their way.
+ */
+exports.getStandup = async (req, res) => {
+	const { projectId } = req.params;
+	const requested = new Date(String(req.query.since || ""));
+	const oldest = Date.now() - 14 * DAY_SECONDS * 1000;
+	const since = Number.isNaN(requested.getTime())
+		? new Date(Date.now() - DAY_SECONDS * 1000)
+		: new Date(Math.max(requested.getTime(), oldest));
 
-	const tasksRes = await pool.query(
-		`SELECT 
-            t.*,
-            p.name AS project_name,
-            s.name AS sprint_name,
-            u.name AS assignee_name,
-            u.avatar_url AS assignee_avatar
-         FROM public.tasks t
-         JOIN public.projects p ON t.project_id = p.id
-         JOIN public.projects_members pm ON p.id = pm.project_id AND pm.user_id = $1
-         LEFT JOIN public.sprints s ON t.sprint_id = s.id
-         LEFT JOIN public.users u ON t.assigned_to = u.id
-         WHERE t.assigned_to = $1
-         ORDER BY 
-            CASE 
-                WHEN t.status != 'done' AND t.due_date IS NOT NULL AND t.due_date < NOW() THEN 1
-                WHEN t.status != 'done' AND t.due_date IS NOT NULL AND DATE(t.due_date) = CURRENT_DATE THEN 2
-                WHEN t.status = 'inprogress' THEN 3
-                WHEN t.status = 'todo' THEN 4
-                ELSE 5
-            END,
-            t.updated_at DESC`,
-		[userId],
-	);
+	const [{ rows: members }, { rows: issues }, { rows: blockers }] = await Promise.all([
+		pool.query(
+			`SELECT u.id, u.name, u.avatar_url FROM public.projects_members pm JOIN public.users u ON u.id = pm.user_id
+			 WHERE pm.project_id = $1 AND pm.role <> 'viewer' ORDER BY u.name`,
+			[projectId],
+		),
+		pool.query(
+			`${ISSUE_SELECT}
+			 LEFT JOIN public.sprints s ON s.id = t.sprint_id
+			 WHERE t.project_id = $1 AND t.assigned_to IS NOT NULL AND (
+				(t.status = 'done' AND t.completed_at >= $2)
+				OR t.status IN ('inprogress', 'inreview')
+				OR (t.status = 'todo' AND s.status = 'active'))
+			 ORDER BY t.position`,
+			[projectId, since],
+		),
+		pool.query(
+			`SELECT d.depends_on_task_id AS issue_id, b.task_key, b.title, u.name AS assignee_name
+			 FROM public.task_dependencies d
+			 JOIN public.tasks b ON b.id = d.task_id AND b.status <> 'done'
+			 LEFT JOIN public.users u ON u.id = b.assigned_to
+			 WHERE b.project_id = $1`,
+			[projectId],
+		),
+	]);
 
-	const allTasks = tasksRes.rows;
-
-	const now = new Date();
-	const todayStr = now.toISOString().split("T")[0];
-
-	const formatDateStr = (d) => {
-		if (!d) return null;
-		if (typeof d === "string") return d.split("T")[0];
-		if (d instanceof Date) return d.toISOString().split("T")[0];
-		return null;
-	};
-
-	const overdueTasks = allTasks.filter((t) => {
-		if (t.status === "done" || !t.due_date) return false;
-		const dueDate = new Date(t.due_date);
-		const dueStr = formatDateStr(t.due_date);
-		return dueDate < now && dueStr !== todayStr;
-	});
-
-	const dueTodayTasks = allTasks.filter((t) => {
-		if (t.status === "done" || !t.due_date) return false;
-		return formatDateStr(t.due_date) === todayStr;
-	});
-
-	const inProgressTasks = allTasks.filter(
-		(t) => t.status === "inprogress" || t.status === "in_progress",
-	);
-
-	const completedRecently = allTasks.filter((t) => t.status === "done");
-
-	const byProject = {};
-	allTasks.forEach((t) => {
-		if (!byProject[t.project_id]) {
-			byProject[t.project_id] = {
-				projectId: t.project_id,
-				projectName: t.project_name,
-				tasks: [],
+	const blockersOf = (id) => blockers.filter((b) => b.issue_id === id).map(({ issue_id: _, ...b }) => b);
+	const isMine = (person) => (i) => i.assigned_to === person.id;
+	res.json({
+		since,
+		people: members.map((person) => {
+			const mine = issues.filter(isMine(person));
+			const now = mine
+				.filter((i) => ["inprogress", "inreview"].includes(i.status))
+				.map((i) => ({ ...i, blockers: blockersOf(i.id) }));
+			return {
+				...person,
+				done: mine.filter((i) => i.status === "done"),
+				now,
+				next: mine.filter((i) => i.status === "todo").slice(0, now.length ? 1 : 2)
+					.map((i) => ({ ...i, blockers: blockersOf(i.id) })),
 			};
-		}
-		byProject[t.project_id].tasks.push(t);
+		}),
 	});
+};
 
-	const total = allTasks.length;
-	const completed = completedRecently.length;
-	const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
-
-	res.status(200).json({
-		stats: {
-			totalAssigned: total,
-			completed,
-			inProgress: inProgressTasks.length,
-			dueToday: dueTodayTasks.length,
-			overdue: overdueTasks.length,
-			completionRate,
-		},
-		allTasks,
-		overdueTasks,
-		dueTodayTasks,
-		inProgressTasks,
-		completedRecently,
-		groupedByProject: Object.values(byProject),
-	});
+/** Everything assigned to me that is open, plus what I finished this week. */
+exports.getMyWork = async (req, res) => {
+	const { rows } = await pool.query(
+		`SELECT i.*, p.name AS project_name, s.name AS sprint_name, s.status AS sprint_status
+		 FROM (${ISSUE_SELECT}
+			WHERE t.assigned_to = $1
+				AND (t.status <> 'done' OR t.completed_at >= NOW() - INTERVAL '7 days')) i
+		 JOIN public.projects p ON p.id = i.project_id
+		 JOIN public.projects_members pm ON pm.project_id = p.id AND pm.user_id = $1
+		 LEFT JOIN public.sprints s ON s.id = i.sprint_id
+		 ORDER BY i.due_date NULLS LAST, i.position`,
+		[req.user.userId],
+	);
+	res.json(rows);
 };

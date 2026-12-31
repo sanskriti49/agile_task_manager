@@ -1,82 +1,41 @@
-const { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
+const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 
 const region = process.env.AWS_REGION || "us-east-1";
-const bucketName = process.env.AWS_S3_BUCKET || "flux-task-attachments";
+const bucketName = process.env.AWS_S3_BUCKET;
+// Custom endpoints cover Cloudflare R2, MinIO and LocalStack.
+const endpoint = process.env.AWS_ENDPOINT_URL_S3 || process.env.S3_ENDPOINT;
 
-const isConfigured = Boolean(
-	process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
-);
+// The bucket has to be named: keys alone may be on the machine for something else.
+const s3Client =
+	bucketName && process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
+		? new S3Client({
+				region,
+				credentials: {
+					accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+					secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+				},
+				...(endpoint && { endpoint, forcePathStyle: true }),
+			})
+		: null;
 
-let s3Client = null;
+const objectUrl = (key) =>
+	endpoint
+		? `${endpoint.replace(/\/+$/, "")}/${bucketName}/${key}`
+		: `https://${bucketName}.s3.${region}.amazonaws.com/${key}`;
 
-if (isConfigured) {
-	const config = {
-		region,
-		credentials: {
-			accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-			secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-		},
-	};
-
-	// Support custom endpoint (Cloudflare R2, MinIO, LocalStack)
-	if (process.env.AWS_ENDPOINT_URL_S3 || process.env.S3_ENDPOINT) {
-		config.endpoint = process.env.AWS_ENDPOINT_URL_S3 || process.env.S3_ENDPOINT;
-		config.forcePathStyle = true;
-	}
-
-	s3Client = new S3Client(config);
-}
-
-/**
- * Generate a presigned PUT URL for direct client-to-S3 upload
- */
-const generatePresignedUploadUrl = async ({ key, contentType, expiresIn = 300 }) => {
-	if (!s3Client) {
-		// Mock presigned upload URL for local dev without AWS credentials
-		return {
-			uploadUrl: `/api/tasks/mock-upload?key=${encodeURIComponent(key)}`,
-			fileUrl: `https://${bucketName}.s3.${region}.amazonaws.com/${key}`,
-			isMock: true,
-		};
-	}
-
-	const command = new PutObjectCommand({
-		Bucket: bucketName,
-		Key: key,
-		ContentType: contentType || "application/octet-stream",
+const presignUpload = (key, contentType) =>
+	getSignedUrl(s3Client, new PutObjectCommand({ Bucket: bucketName, Key: key, ContentType: contentType }), {
+		expiresIn: 600,
 	});
 
-	const uploadUrl = await getSignedUrl(s3Client, command, { expiresIn });
-	const fileUrl = `https://${bucketName}.s3.${region}.amazonaws.com/${key}`;
+const presignDownload = (key, disposition) =>
+	getSignedUrl(
+		s3Client,
+		new GetObjectCommand({ Bucket: bucketName, Key: key, ResponseContentDisposition: disposition }),
+		{ expiresIn: 300 },
+	);
 
-	return { uploadUrl, fileUrl, isMock: false };
-};
+const deleteObject = (key) => s3Client.send(new DeleteObjectCommand({ Bucket: bucketName, Key: key }));
 
-/**
- * Generate a presigned GET URL for secure temporary file access
- */
-const generatePresignedDownloadUrl = async ({ key, expiresIn = 3600 }) => {
-	if (!s3Client) {
-		return {
-			downloadUrl: `https://${bucketName}.s3.${region}.amazonaws.com/${key}`,
-			isMock: true,
-		};
-	}
-
-	const command = new GetObjectCommand({
-		Bucket: bucketName,
-		Key: key,
-	});
-
-	const downloadUrl = await getSignedUrl(s3Client, command, { expiresIn });
-	return { downloadUrl, isMock: false };
-};
-
-module.exports = {
-	s3Client,
-	bucketName,
-	isConfigured,
-	generatePresignedUploadUrl,
-	generatePresignedDownloadUrl,
-};
+module.exports = { isConfigured: Boolean(s3Client), objectUrl, presignUpload, presignDownload, deleteObject };

@@ -1,280 +1,224 @@
-const { pool } = require("../config/db");
-const ActivityLog = require("../models/ActivityLog");
+const { pool, withTransaction } = require("../config/db");
+const { HttpError } = require("../utils/httpError");
+const { logActivity } = require("../services/activity");
+const { notify } = require("../services/notifications");
+const { emitToProject } = require("../services/realtime");
+const { actorName } = require("../services/issues");
+
+const DAY = 24 * 60 * 60 * 1000;
+
+const getSprint = async (db, projectId, sprintId) => {
+	const { rows } = await db.query("SELECT * FROM public.sprints WHERE id = $1 AND project_id = $2", [
+		sprintId,
+		projectId,
+	]);
+	if (!rows[0]) throw new HttpError(404, "Sprint not found");
+	return rows[0];
+};
+
+/** Record a sprint event, and tell the team when it is one they need to know about. */
+const record = async (db, req, sprint, { action, verb, notifyType }) => {
+	const actorId = req.user.userId;
+	const name = await actorName(db, actorId);
+	const projectId = sprint.project_id;
+	await logActivity(db, { projectId, userId: actorId, userName: name, action, message: `${verb} ${sprint.name}` });
+	if (!notifyType) return;
+	const { rows } = await db.query("SELECT user_id FROM public.projects_members WHERE project_id = $1", [projectId]);
+	await notify(db, {
+		userIds: rows.map((r) => r.user_id),
+		actorId,
+		projectId,
+		type: notifyType,
+		title: sprint.name,
+		message: `${name} ${verb} ${sprint.name}`,
+	});
+};
 
 exports.getProjectSprints = async (req, res) => {
-	const { projectId } = req.params;
-
-	const query = `
-        SELECT 
-            s.*,
-            COUNT(t.id)::INT AS total_tasks,
-            COUNT(CASE WHEN t.status = 'done' THEN 1 END)::INT AS completed_tasks,
-            COALESCE(SUM(t.story_points), 0)::INT AS total_points,
-            COALESCE(SUM(CASE WHEN t.status = 'done' THEN t.story_points ELSE 0 END), 0)::INT AS completed_points
-        FROM public.sprints s
-        LEFT JOIN public.tasks t ON s.id = t.sprint_id
-        WHERE s.project_id = $1
-        GROUP BY s.id
-        ORDER BY 
-            CASE s.status 
-                WHEN 'active' THEN 1 
-                WHEN 'planned' THEN 2 
-                ELSE 3 
-            END,
-            s.created_at DESC;
-    `;
-
-	const result = await pool.query(query, [projectId]);
-	res.status(200).json(result.rows);
+	const { rows } = await pool.query(
+		`SELECT s.*,
+			COUNT(t.id)::INT AS total_issues,
+			COUNT(t.id) FILTER (WHERE t.status = 'done')::INT AS completed_issues,
+			COALESCE(SUM(t.story_points), 0)::INT AS total_points,
+			COALESCE(SUM(t.story_points) FILTER (WHERE t.status = 'done'), 0)::INT AS completed_points
+		 FROM public.sprints s LEFT JOIN public.tasks t ON t.sprint_id = s.id
+		 WHERE s.project_id = $1
+		 GROUP BY s.id
+		 ORDER BY CASE s.status WHEN 'active' THEN 1 WHEN 'planned' THEN 2 ELSE 3 END,
+			CASE WHEN s.status = 'completed' THEN s.completed_at END DESC, s.created_at`,
+		[req.params.projectId],
+	);
+	res.json(rows);
 };
 
 exports.createSprint = async (req, res) => {
 	const { projectId } = req.params;
-	const { name, goal, start_date, end_date } = req.body;
-	const userId = req.user.userId;
+	const { goal, start_date, end_date } = req.body;
 
-	if (!name || !name.trim()) {
-		return res.status(400).json({ message: "Sprint name is required" });
+	// Left unnamed, a sprint continues the project's numbering.
+	let { name } = req.body;
+	if (!name) {
+		const { rows } = await pool.query(
+			`SELECT COALESCE(MAX(SUBSTRING(name FROM '^Sprint ([0-9]{1,6})')::INT), 0) + 1 AS n
+			 FROM public.sprints WHERE project_id = $1`,
+			[projectId],
+		);
+		name = `Sprint ${rows[0].n}`;
 	}
 
-	const insertRes = await pool.query(
+	const { rows } = await pool.query(
 		`INSERT INTO public.sprints (project_id, name, goal, start_date, end_date, status)
-         VALUES ($1, $2, $3, $4, $5, 'planned')
-         RETURNING *`,
-		[
-			projectId,
-			name.trim(),
-			goal || "",
-			start_date || null,
-			end_date || null,
-		],
+		 VALUES ($1, $2, $3, $4, $5, 'planned') RETURNING *`,
+		[projectId, name, goal || "", start_date || null, end_date || null],
 	);
+	await record(pool, req, rows[0], { action: "SPRINT_CREATED", verb: "created" });
+	emitToProject(projectId, "sprints:changed");
+	res.status(201).json(rows[0]);
+};
 
-	const newSprint = insertRes.rows[0];
+const EDITABLE = ["name", "goal", "start_date", "end_date"];
 
-	const userRes = await pool.query("SELECT name FROM public.users WHERE id = $1", [userId]);
-	const userName = userRes.rows[0]?.name || "Team Member";
-
-	await ActivityLog.create({
-		projectId,
-		userId,
-		userName,
-		action: "SPRINT_CREATED",
-		message: `Created sprint "${newSprint.name}"`,
-		newValue: newSprint,
-	}).catch((err) => console.error("MongoDB ActivityLog Error:", err));
-
-	const io = req.app.get("io");
-	if (io) {
-		io.to(projectId).emit("sprint_created", newSprint);
+const applyEdits = (sprint, body) => {
+	const next = { ...sprint };
+	for (const field of EDITABLE) if (body[field] !== undefined) next[field] = body[field];
+	if (next.start_date && next.end_date && next.end_date < next.start_date) {
+		throw new HttpError(400, "The sprint cannot end before it starts");
 	}
+	return next;
+};
 
-	res.status(201).json(newSprint);
+exports.updateSprint = async (req, res) => {
+	const { projectId, sprintId } = req.params;
+	const sprint = await getSprint(pool, projectId, sprintId);
+	if (sprint.status === "completed") throw new HttpError(400, "A completed sprint cannot be edited");
+	const next = applyEdits(sprint, req.body);
+	const { rows } = await pool.query(
+		`UPDATE public.sprints SET name = $1, goal = $2, start_date = $3, end_date = $4, updated_at = NOW()
+		 WHERE id = $5 RETURNING *`,
+		[next.name, next.goal, next.start_date, next.end_date, sprintId],
+	);
+	emitToProject(projectId, "sprints:changed");
+	res.json(rows[0]);
+};
+
+exports.deleteSprint = async (req, res) => {
+	const { projectId, sprintId } = req.params;
+	const sprint = await getSprint(pool, projectId, sprintId);
+	if (sprint.status !== "planned") throw new HttpError(400, "Only a sprint that has not started can be deleted");
+	// Its issues fall back to the backlog through the foreign key.
+	await pool.query("DELETE FROM public.sprints WHERE id = $1", [sprintId]);
+	emitToProject(projectId, "sprints:changed");
+	emitToProject(projectId, "issues:refresh");
+	res.json({ id: sprintId });
 };
 
 exports.startSprint = async (req, res) => {
 	const { projectId, sprintId } = req.params;
-	const userId = req.user.userId;
 
-	const activeCheck = await pool.query(
-		"SELECT id, name FROM public.sprints WHERE project_id = $1 AND status = 'active' AND id != $2",
-		[projectId, sprintId],
-	);
+	const sprint = await withTransaction(async (db) => {
+		await db.query("SELECT 1 FROM public.projects WHERE id = $1 FOR UPDATE", [projectId]);
+		const current = await getSprint(db, projectId, sprintId);
+		if (current.status !== "planned") throw new HttpError(400, `${current.name} has already started`);
 
-	if (activeCheck.rows.length > 0) {
-		return res.status(400).json({
-			message: `Cannot start sprint: Sprint "${activeCheck.rows[0].name}" is already active. Please complete it first.`,
-		});
-	}
-
-	const updateRes = await pool.query(
-		`UPDATE public.sprints 
-         SET status = 'active', start_date = COALESCE(start_date, NOW()), updated_at = NOW() 
-         WHERE id = $1 AND project_id = $2 
-         RETURNING *`,
-		[sprintId, projectId],
-	);
-
-	if (updateRes.rows.length === 0) {
-		return res.status(404).json({ message: "Sprint not found" });
-	}
-
-	const activeSprint = updateRes.rows[0];
-
-	const userRes = await pool.query("SELECT name FROM public.users WHERE id = $1", [userId]);
-	const userName = userRes.rows[0]?.name || "Team Member";
-
-	await ActivityLog.create({
-		projectId,
-		userId,
-		userName,
-		action: "SPRINT_STARTED",
-		message: `Started sprint "${activeSprint.name}"`,
-		newValue: activeSprint,
-	}).catch((err) => console.error("MongoDB ActivityLog Error:", err));
-
-	const membersRes = await pool.query(
-		"SELECT user_id FROM public.projects_members WHERE project_id = $1 AND user_id != $2",
-		[projectId, userId],
-	);
-
-	for (const m of membersRes.rows) {
-		await pool.query(
-			`INSERT INTO public.notifications (user_id, actor_id, project_id, type, title, message)
-             VALUES ($1, $2, $3, 'sprint_start', $4, $5)`,
-			[
-				m.user_id,
-				userId,
-				projectId,
-				`Sprint Started: ${activeSprint.name}`,
-				`${userName} started sprint "${activeSprint.name}".`,
-			],
+		const { rows: active } = await db.query(
+			"SELECT name FROM public.sprints WHERE project_id = $1 AND status = 'active'",
+			[projectId],
 		);
-	}
+		if (active[0]) throw new HttpError(400, `Complete ${active[0].name} before starting another sprint`);
 
-	const io = req.app.get("io");
-	if (io) {
-		io.to(projectId).emit("sprint_started", activeSprint);
-		io.to(projectId).emit("sprint_updated", activeSprint);
-	}
+		const next = applyEdits(current, req.body);
+		const { rows } = await db.query(
+			`UPDATE public.sprints s
+			 SET status = 'active', started_at = NOW(), updated_at = NOW(), name = $1, goal = $2,
+				start_date = COALESCE($3::DATE, CURRENT_DATE),
+				end_date = COALESCE($4::DATE, COALESCE($3::DATE, CURRENT_DATE) + 14),
+				committed_points = (SELECT COALESCE(SUM(story_points), 0) FROM public.tasks WHERE sprint_id = s.id),
+				committed_issues = (SELECT COUNT(*) FROM public.tasks WHERE sprint_id = s.id)
+			 WHERE id = $5 RETURNING *`,
+			[next.name, next.goal, next.start_date, next.end_date, sprintId],
+		);
+		await record(db, req, rows[0], { action: "SPRINT_STARTED", verb: "started", notifyType: "sprint_start" });
+		return rows[0];
+	});
 
-	res.status(200).json(activeSprint);
+	emitToProject(projectId, "sprints:changed");
+	res.json(sprint);
 };
 
+/** Close a sprint. Unfinished issues go to `moveTo`, or the backlog if it is null. */
 exports.completeSprint = async (req, res) => {
 	const { projectId, sprintId } = req.params;
-	const userId = req.user.userId;
+	const { moveTo } = req.body;
 
-	const client = await pool.connect();
-
-	try {
-		await client.query("BEGIN");
-
-		const updateRes = await client.query(
-			`UPDATE public.sprints 
-             SET status = 'completed', end_date = NOW(), updated_at = NOW() 
-             WHERE id = $1 AND project_id = $2 
-             RETURNING *`,
-			[sprintId, projectId],
-		);
-
-		if (updateRes.rows.length === 0) {
-			await client.query("ROLLBACK");
-			return res.status(404).json({ message: "Sprint not found" });
+	const { sprint, moved } = await withTransaction(async (db) => {
+		await db.query("SELECT 1 FROM public.projects WHERE id = $1 FOR UPDATE", [projectId]);
+		const current = await getSprint(db, projectId, sprintId);
+		if (current.status !== "active") throw new HttpError(400, `${current.name} is not active`);
+		if (moveTo) {
+			const target = await getSprint(db, projectId, moveTo);
+			if (target.status !== "planned") throw new HttpError(400, "Unfinished work can only move to an upcoming sprint");
 		}
-
-		const completedSprint = updateRes.rows[0];
-
-		await client.query(
-			`UPDATE public.tasks 
-             SET sprint_id = NULL, updated_at = NOW() 
-             WHERE sprint_id = $1 AND status != 'done'`,
+		const { rowCount } = await db.query(
+			"UPDATE public.tasks SET sprint_id = $1, updated_at = NOW() WHERE sprint_id = $2 AND status <> 'done'",
+			[moveTo || null, sprintId],
+		);
+		const { rows } = await db.query(
+			`UPDATE public.sprints SET status = 'completed', completed_at = NOW(), updated_at = NOW()
+			 WHERE id = $1 RETURNING *`,
 			[sprintId],
 		);
-
-		await client.query("COMMIT");
-
-		const userRes = await pool.query("SELECT name FROM public.users WHERE id = $1", [userId]);
-		const userName = userRes.rows[0]?.name || "Team Member";
-
-		await ActivityLog.create({
-			projectId,
-			userId,
-			userName,
+		await record(db, req, rows[0], {
 			action: "SPRINT_COMPLETED",
-			message: `Completed sprint "${completedSprint.name}"`,
-			newValue: completedSprint,
-		}).catch((err) => console.error("MongoDB ActivityLog Error:", err));
+			verb: "completed",
+			notifyType: "sprint_complete",
+		});
+		return { sprint: rows[0], moved: rowCount };
+	});
 
-		const membersRes = await pool.query(
-			"SELECT user_id FROM public.projects_members WHERE project_id = $1 AND user_id != $2",
-			[projectId, userId],
-		);
-
-		for (const m of membersRes.rows) {
-			await pool.query(
-				`INSERT INTO public.notifications (user_id, actor_id, project_id, type, title, message)
-                 VALUES ($1, $2, $3, 'sprint_complete', $4, $5)`,
-				[
-					m.user_id,
-					userId,
-					projectId,
-					`Sprint Completed: ${completedSprint.name}`,
-					`${userName} completed sprint "${completedSprint.name}".`,
-				],
-			);
-		}
-
-		const io = req.app.get("io");
-		if (io) {
-			io.to(projectId).emit("sprint_completed", completedSprint);
-			io.to(projectId).emit("sprint_updated", completedSprint);
-		}
-
-		res.status(200).json(completedSprint);
-	} catch (err) {
-		await client.query("ROLLBACK");
-		throw err;
-	} finally {
-		client.release();
-	}
+	emitToProject(projectId, "sprints:changed");
+	emitToProject(projectId, "issues:refresh");
+	res.json({ ...sprint, moved });
 };
 
 exports.getSprintBurndown = async (req, res) => {
 	const { projectId, sprintId } = req.params;
+	const sprint = await getSprint(pool, projectId, sprintId);
 
-	const sprintRes = await pool.query(
-		"SELECT * FROM public.sprints WHERE id = $1 AND project_id = $2",
-		[sprintId, projectId],
+	const { rows: issues } = await pool.query(
+		`SELECT story_points, (completed_at AT TIME ZONE 'UTC')::DATE AS done_on
+		 FROM public.tasks WHERE sprint_id = $1`,
+		[sprintId],
 	);
 
-	if (sprintRes.rows.length === 0) {
-		return res.status(404).json({ message: "Sprint not found" });
-	}
+	const totalPoints = issues.reduce((sum, i) => sum + i.story_points, 0);
+	// A team that does not estimate still gets a chart, counted in issues.
+	const unit = totalPoints > 0 ? "points" : "issues";
+	const weight = (i) => (unit === "points" ? i.story_points : 1);
 
-	const sprint = sprintRes.rows[0];
+	// Work a closed sprint did not finish has moved on; the difference from the
+	// commitment is what was left over.
+	const current = unit === "points" ? totalPoints : issues.length;
+	const committed = (unit === "points" ? sprint.committed_points : sprint.committed_issues) || 0;
+	const total = sprint.status === "completed" ? Math.max(current, committed) : current;
 
-	const tasksRes = await pool.query(
-		`SELECT id, title, status, story_points, created_at, updated_at 
-         FROM public.tasks 
-         WHERE sprint_id = $1 OR (project_id = $2 AND updated_at >= $3 AND ($4::TIMESTAMPTZ IS NULL OR updated_at <= $4))`,
-		[sprintId, projectId, sprint.start_date || sprint.created_at, sprint.end_date],
-	);
+	const today = new Date().toISOString().slice(0, 10);
+	const start = sprint.start_date || today;
+	const plannedEnd = sprint.end_date || new Date(Date.parse(start) + 14 * DAY).toISOString().slice(0, 10);
+	const closedOn = sprint.completed_at?.toISOString().slice(0, 10);
+	const lastReal = closedOn || today;
+	const end = lastReal > plannedEnd ? lastReal : plannedEnd;
 
-	const tasks = tasksRes.rows;
-	const totalStoryPoints = tasks.reduce((sum, t) => sum + (t.story_points || 1), 0);
-	const totalTasksCount = tasks.length;
-
-	const start = new Date(sprint.start_date || sprint.created_at);
-	const end = sprint.end_date ? new Date(sprint.end_date) : new Date(start.getTime() + 14 * 24 * 60 * 60 * 1000);
-	const totalDays = Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60 * 24)));
-
-	const days = [];
-	for (let i = 0; i <= totalDays; i++) {
-		const dayDate = new Date(start.getTime() + i * 24 * 60 * 60 * 1000);
-		const idealRemaining = Math.max(0, totalStoryPoints - (totalStoryPoints / totalDays) * i);
-
-		const completedUpToDay = tasks.filter((t) => {
-			if (t.status !== "done") return false;
-			const updatedAt = new Date(t.updated_at);
-			return updatedAt <= dayDate;
-		});
-
-		const completedPoints = completedUpToDay.reduce((sum, t) => sum + (t.story_points || 1), 0);
-		const actualRemaining = Math.max(0, totalStoryPoints - completedPoints);
-
-		days.push({
-			day: `Day ${i}`,
-			date: dayDate.toISOString().split("T")[0],
-			idealPoints: Math.round(idealRemaining * 10) / 10,
-			actualPoints: dayDate <= new Date() ? Math.round(actualRemaining * 10) / 10 : null,
-		});
-	}
-
-	res.status(200).json({
-		sprint,
-		totalStoryPoints,
-		totalTasksCount,
-		burndownData: days,
+	const span = Math.max(1, Math.round((Date.parse(plannedEnd) - Date.parse(start)) / DAY));
+	const length = Math.min(120, Math.max(1, Math.round((Date.parse(end) - Date.parse(start)) / DAY)));
+	const days = Array.from({ length: length + 1 }, (_, i) => {
+		const date = new Date(Date.parse(start) + i * DAY).toISOString().slice(0, 10);
+		const done = issues.filter((x) => x.done_on && x.done_on <= date).reduce((s, x) => s + weight(x), 0);
+		return {
+			date,
+			ideal: Math.round(Math.max(0, total * (1 - i / span)) * 10) / 10,
+			remaining: date <= lastReal ? total - done : null,
+		};
 	});
+
+	res.json({ sprint, unit, total, days });
 };
