@@ -3,6 +3,7 @@ import Logo from "../ui/Logo";
 import { useTitle } from "../lib/hooks";
 import { useAuthStore } from "../store/useAuthStore";
 import LandingDemo from "./LandingDemo";
+import LandingWhy from "./LandingWhy";
 
 export default function LandingPage() {
 	useTitle("");
@@ -13,22 +14,32 @@ export default function LandingPage() {
 				<span className="mr-auto flex">
 					<Logo size={46} card="fill-white" />
 				</span>
-				<Link to={token ? "/my-issues" : "/login"} className="font-semibold underline-offset-4 hover:underline">
-					{token ? "Open Flux" : "Sign in"}
+				<Link
+					to={token ? "/my-issues" : "/login"}
+					className="font-semibold underline-offset-4 hover:underline"
+				>
+					{token ? "Open Flux" : "Log in"}
 				</Link>
 				{!token && (
-					<Link to="/signup" state={{ keep: true }} className="rounded-lg bg-coal px-3.5 py-2 font-semibold text-white hover:bg-black">
+					<Link
+						to="/signup"
+						state={{ keep: true }}
+						className="rounded-lg bg-coal px-3.5 py-2 font-semibold text-white hover:bg-black"
+					>
 						Sign up
 					</Link>
 				)}
 			</header>
 			<main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-8 pt-4 sm:pt-6">
-				<p className="mb-2 text-[17px] font-semibold">The issue tracker for small software teams</p>
+				<p className="mb-2 text-[17px] font-semibold">
+					The issue tracker for small software teams
+				</p>
 				<h1 className="mb-5 text-[clamp(2.9rem,10.2vw,8rem)] font-extrabold leading-[0.92] tracking-[-0.05em] sm:mb-7">
 					<label htmlFor="answer">What needs doing?</label>
 				</h1>
 				<LandingDemo signedIn={Boolean(token)} />
 			</main>
+			<LandingWhy signedIn={Boolean(token)} />
 			<footer className="bg-coal text-white">
 				<div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-5 text-[15px]">
 					<p className="mr-auto">Coming from Jira? Bring your CSV.</p>

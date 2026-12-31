@@ -197,6 +197,26 @@ a:focus-visible .logo-card {
 	}
 }
 
+/* A line drawn through the words as they scroll into view; already drawn where that is unsupported. */
+.cross-off {
+	text-decoration: none;
+	background: linear-gradient(var(--color-signal), var(--color-signal)) 0 58% / 100% 0.13em no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+	@supports (animation-timeline: view()) {
+		.cross-off {
+			animation: cross-off linear both;
+			animation-timeline: view();
+			animation-range: cover 80px cover 240px; /* pixels, so the last one finishes on tall screens too */
+		}
+	}
+}
+@keyframes cross-off {
+	from {
+		background-size: 0 0.13em;
+	}
+}
+
 [data-sonner-toaster] {
 	font-family: var(--font-sans) !important;
 }
