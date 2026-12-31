@@ -1,12 +1,11 @@
 import { Component, lazy, Suspense } from "react";
-import { BrowserRouter, Link, Navigate, Route, Routes, useParams } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Tooltip } from "radix-ui";
 import { Toaster } from "sonner";
 import { queryClient } from "./lib/queries";
 import { useThemeStore } from "./store/useThemeStore";
-import { Button, Empty } from "./ui/controls";
-
+import ErrorPage from "./pages/ErrorPage";
 
 const KeepPage = lazy(() => import("./pages/KeepPage"));
 const LandingPage = lazy(() => import("./pages/LandingPage"));
@@ -38,11 +37,7 @@ class ErrorBoundary extends Component {
 
 	render() {
 		if (!this.state.failed) return this.props.children;
-		return (
-			<Empty title="Something broke on this page" action={<Button onClick={() => window.location.reload()}>Reload</Button>}>
-				Your saved work is safe. Reloading usually fixes it.
-			</Empty>
-		);
+		return <ErrorPage crashed />;
 	}
 }
 
@@ -81,14 +76,7 @@ export default function App() {
 								<Route path="/workspace/:id/dashboard" element={<Moved to="reports" />} />
 								<Route path="/workspace/:id/sprints" element={<Moved to="backlog" />} />
 								<Route path="/workspace/:id/settings" element={<Moved to="settings" />} />
-								<Route
-									path="*"
-									element={
-										<Empty title="There's no page here" action={<Link to="/" className="text-accent underline">Go to Flux</Link>}>
-											The address may be mistyped or out of date.
-										</Empty>
-									}
-								/>
+								<Route path="*" element={<ErrorPage />} />
 							</Routes>
 						</Suspense>
 						<Toaster theme={theme} position="bottom-left" />

@@ -175,7 +175,8 @@
 	animation: pop 110ms ease-out;
 }
 
-.logo-card {
+.logo-card,
+.loose-card {
 	transform: rotate(-14deg);
 	transform-box: fill-box;
 	transform-origin: center;
@@ -185,6 +186,9 @@
 .logo:hover .logo-card,
 a:focus-visible .logo-card {
 	transform: translateX(-9%);
+}
+.fixable:has(.fix:hover, .fix:focus-visible) .loose-card {
+	transform: none;
 }
 @keyframes knock {
 	from {
