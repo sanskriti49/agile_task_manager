@@ -3,16 +3,24 @@
 	<head>
 		<meta charset="UTF-8" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="apple-touch-icon" href="/favicon.svg" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<meta name="theme-color" content="#0D9488" />
+		<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#131416" media="(prefers-color-scheme: dark)" />
 		<meta
 			name="description"
-			content="Flux — High-performance agile task manager and collaborative real-time Kanban system for engineering teams."
+			content="Flux is an issue tracker for small software teams: a live board, sprint planning by drag and drop, and keyboard control throughout."
 		/>
-		<title>Flux — Agile Task Manager & Collaborative Kanban</title>
+		<title>Flux</title>
+		<script>
+			// Set the theme before first paint so the page never flashes.
+			try {
+				var choice = JSON.parse(localStorage.getItem("flux-theme"))?.state?.theme;
+				var dark = choice === "dark" || (choice !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+				document.documentElement.classList.toggle("dark", dark);
+			} catch (e) {}
+		</script>
 	</head>
-	<body className="antialiased selection:bg-teal-500 selection:text-white">
+	<body>
 		<div id="root"></div>
 		<script type="module" src="/src/main.jsx"></script>
 	</body>
