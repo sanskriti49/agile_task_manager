@@ -1,18 +1,16 @@
-/** An F whose lower arm has slid across: a card on its way to the next column. */
-export function LogoMark({ size = 22, className = "" }) {
+/**
+ * The name, with an F whose lower arm is a card knocked loose: work on the move.
+ * It drops in when the page loads and straightens up when you point at it.
+ * `size` is the font size; everything else follows from it.
+ */
+export default function Logo({ size = 27, card = "fill-signal" }) {
 	return (
-		<svg viewBox="0 0 32 32" width={size} height={size} className={className} aria-hidden="true">
-			<rect width="32" height="32" rx="7" fill="#ff5a1f" />
-			<path fill="#17191c" d="M8 7h5v18H8zM15 7h10v5H15zM18 14h7v5h-7z" />
-		</svg>
-	);
-}
-
-export default function Logo({ size = 22 }) {
-	return (
-		<span className="inline-flex items-center gap-2 text-[17px] font-bold tracking-tight">
-			<LogoMark size={size} />
-			Flux
+		<span role="img" aria-label="Flux" className="logo inline-flex select-none items-baseline font-black leading-none tracking-[-0.05em]" style={{ fontSize: size }}>
+			<svg viewBox="0 0 80 100" aria-hidden="true" className="mr-[0.04em] h-[0.7em] w-auto overflow-visible">
+				<path fill="currentColor" d="M0 0H70V27H29V100H0Z" />
+				<rect x="33" y="40" width="45" height="26" rx="3" className={`logo-card ${card}`} />
+			</svg>
+			<span aria-hidden="true">lux</span>
 		</span>
 	);
 }

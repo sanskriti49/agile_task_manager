@@ -175,6 +175,24 @@
 	animation: pop 110ms ease-out;
 }
 
+.logo-card {
+	transform: rotate(-14deg);
+	transform-box: fill-box;
+	transform-origin: center;
+	transition: transform 260ms cubic-bezier(0.3, 1.7, 0.5, 1);
+	animation: knock 620ms 180ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.logo:hover .logo-card,
+a:focus-visible .logo-card {
+	transform: translateX(-9%);
+}
+@keyframes knock {
+	from {
+		transform: translate(150%, -190%) rotate(50deg);
+		opacity: 0;
+	}
+}
+
 [data-sonner-toaster] {
 	font-family: var(--font-sans) !important;
 }

@@ -1,15 +1,13 @@
 import { Link } from "react-router-dom";
+import Logo from "../ui/Logo";
 
 /** The frame around signing up, signing in and joining: the homepage's colours, one question, one panel. */
 export default function Welcome({ title, note, scene, children }) {
 	return (
 		<div className="light flex min-h-dvh flex-col overflow-x-clip bg-signal text-coal">
-			<header className="mx-auto flex h-16 w-full max-w-6xl shrink-0 items-center px-5">
-				<Link to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
-					<svg viewBox="7 6 19 20" width="22" height="22" aria-hidden="true">
-						<path fill="currentColor" d="M8 7h5v18H8zM15 7h10v5H15zM18 14h7v5h-7z" />
-					</svg>
-					Flux
+			<header className="mx-auto flex h-20 w-full max-w-6xl shrink-0 items-center px-5">
+				<Link to="/" className="rounded-md">
+					<Logo size={46} card="fill-white" />
 				</Link>
 			</header>
 			<main className="mx-auto grid w-full max-w-6xl flex-1 content-center items-center gap-x-16 gap-y-7 px-5 pb-12 pt-4 lg:grid-cols-[minmax(0,1fr)_25rem] lg:pb-20">
