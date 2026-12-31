@@ -8,19 +8,20 @@ import { useAuthStore } from "../store/useAuthStore";
 /** Where signing up from the homepage lands: moves the board made there into the account. */
 export default function KeepPage() {
 	const navigate = useNavigate();
-	const token = useAuthStore((s) => s.token);
+	const { token, user } = useAuthStore();
+	const email = user?.email;
 	const [error, setError] = useState(null);
 
 	const claim = useCallback(
 		() =>
-			claimDraft().then(
+			claimDraft(email).then(
 				(id) => {
 					queryClient.invalidateQueries({ queryKey: keys.projects });
 					navigate(id ? `/p/${id}/board` : "/my-issues", { replace: true });
 				},
 				setError,
 			),
-		[navigate],
+		[navigate, email],
 	);
 	useEffect(() => {
 		if (token) claim();

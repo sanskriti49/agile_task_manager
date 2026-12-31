@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import Logo from "../ui/Logo";
-import { Button, Failed, Loading } from "../ui/controls";
+import Welcome from "./Welcome";
+import { Loading } from "../ui/controls";
 import { api } from "../lib/api";
 import { keys, useAction } from "../lib/queries";
 import { useTitle } from "../lib/hooks";
@@ -19,42 +19,35 @@ export default function JoinPage() {
 	useTitle(data ? `Join ${data.project_name}` : "Join");
 
 	const state = { from: `/join/${invite}`, project: data?.project_name };
-	const link = "inline-flex h-10 items-center rounded-md px-4";
+	const big = "flex h-13 w-full items-center justify-center rounded-lg text-lg font-bold disabled:opacity-60";
 	return (
-		<div className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-16 pt-6">
-			<Link to="/" className="self-start">
-				<Logo />
-			</Link>
-			<main className="my-auto">
-				{error ? (
-					<Failed error={error} />
-				) : !data ? (
-					<Loading rows={3} />
-				) : (
-					<>
-						<h1 className="text-2xl font-bold tracking-tight">Join {data.project_name}</h1>
-						<p className="mt-2 text-base text-mid">
-							{data.invited_by || "Someone"} invited you to {data.role === "viewer" ? "follow the work" : "work"} on this project.
-						</p>
-						<div className="mt-6 flex flex-wrap gap-2">
-							{user ? (
-								<Button variant="primary" size="lg" onClick={() => accept.mutate()} disabled={accept.isPending}>
-									Join as {user.name}
-								</Button>
-							) : (
-								<>
-									<Link to="/signup" state={state} className={`${link} bg-accent font-semibold text-on-accent hover:bg-accent-hover`}>
-										Create an account
-									</Link>
-									<Link to="/login" state={state} className={`${link} border border-line-strong hover:bg-hover`}>
-										Sign in
-									</Link>
-								</>
-							)}
-						</div>
-					</>
-				)}
-			</main>
-		</div>
+		<Welcome
+			title={data ? `Join ${data.project_name}` : error ? "No way in" : "One moment"}
+			note={data && `${data.invited_by || "Someone"} invited you to ${data.role === "viewer" ? "follow the work" : "work"} on this project.`}
+		>
+			{error ? (
+				<>
+					<p className="mb-5 text-base">{error.message}. Ask for a new one.</p>
+					<Link to="/" className={`${big} bg-coal text-white hover:bg-black`}>
+						Go to Flux
+					</Link>
+				</>
+			) : !data ? (
+				<Loading rows={3} />
+			) : user ? (
+				<button type="button" className={`${big} bg-coal text-white hover:bg-black`} onClick={() => accept.mutate()} disabled={accept.isPending}>
+					Join as {user.name}
+				</button>
+			) : (
+				<div className="space-y-3">
+					<Link to="/signup" state={state} className={`${big} bg-coal text-white hover:bg-black`}>
+						Create an account
+					</Link>
+					<Link to="/login" state={state} className={`${big} border-2 border-coal hover:bg-coal/10`}>
+						Sign in
+					</Link>
+				</div>
+			)}
+		</Welcome>
 	);
 }

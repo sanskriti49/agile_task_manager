@@ -25,14 +25,17 @@ let project = null; // kept so that a retry does not make a second project
 let running = null;
 
 /** Turn the draft into a real project. Returns its id, or null when there is no draft. */
-export const claimDraft = () => {
+export const claimDraft = (email) => {
 	running ||= (async () => {
 		const issues = readDraft();
 		if (!issues.length) return null;
 		project ||= await api.post("/projects", { name: "My project" });
 		await api.post(`/projects/${project.id}/issues/import`, {
-			// The people on the homepage are made up, so nobody is assigned.
-			issues: issues.map(({ title, status, type, priority, story_points, tags }) => ({ title, status, type, priority, story_points, tags })),
+			// Theirs, unless they named one of the homepage's made-up people.
+			issues: issues.map(({ title, status, type, priority, story_points, tags, assigned_to }) => ({
+				...{ title, status, type, priority, story_points, tags },
+				assignee: assigned_to ? "" : email,
+			})),
 		});
 		saveDraft([]);
 		const { id } = project;
