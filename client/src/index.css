@@ -3,7 +3,9 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
+/* `.light` keeps a part of the page light in the dark theme. */
+:root,
+.light {
 	color-scheme: light;
 	--c-page: #ffffff;
 	--c-side: #f5f6f7;

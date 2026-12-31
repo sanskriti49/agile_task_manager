@@ -8,6 +8,7 @@ import { useThemeStore } from "./store/useThemeStore";
 import { Button, Empty } from "./ui/controls";
 
 
+const KeepPage = lazy(() => import("./pages/KeepPage"));
 const LandingPage = lazy(() => import("./pages/LandingPage"));
 const LegalPage = lazy(() => import("./pages/LegalPage"));
 const AuthPage = lazy(() => import("./pages/AuthPage"));
@@ -59,6 +60,7 @@ export default function App() {
 								<Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
 								<Route path="/terms" element={<LegalPage page="terms" />} />
 								<Route path="/privacy" element={<LegalPage page="privacy" />} />
+								<Route path="/keep" element={<KeepPage />} />
 								<Route path="/join/:token" element={<JoinPage />} />
 
 								<Route element={<AppLayout />}>

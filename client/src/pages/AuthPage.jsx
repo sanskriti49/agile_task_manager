@@ -4,6 +4,8 @@ import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 import Logo from "../ui/Logo";
 import { Button, Field } from "../ui/controls";
 import { api } from "../lib/api";
+import { readDraft } from "../lib/draft";
+import { plural } from "../lib/dates";
 import { useTitle } from "../lib/hooks";
 import { useAuthStore } from "../store/useAuthStore";
 
@@ -19,7 +21,7 @@ export default function AuthPage({ mode }) {
 	const [busy, setBusy] = useState(false);
 
 	// Covers both arriving signed in and having just signed in.
-	if (token) return <Navigate to={state?.from || "/my-issues"} replace />;
+	if (token) return <Navigate to={state?.from || (state?.keep ? "/keep" : "/my-issues")} replace />;
 
 	const send = async (path, body) => {
 		setBusy(true);
@@ -47,6 +49,7 @@ export default function AuthPage({ mode }) {
 			<main className="my-auto pt-10">
 				<h1 className="text-2xl font-bold tracking-tight">{signingUp ? "Create your account" : "Sign in to Flux"}</h1>
 				{state?.project && <p className="mt-1 text-mid">You'll join {state.project} next.</p>}
+				{state?.keep && readDraft().length > 0 && <p className="mt-1 text-mid">The {plural(readDraft().length, "issue")} you made will be on your first board.</p>}
 				<form
 					className="mt-6 space-y-4"
 					onSubmit={(e) => {
